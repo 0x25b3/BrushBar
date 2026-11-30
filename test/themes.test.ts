@@ -23,7 +23,8 @@ test("every theme in the settings has a theme, and every theme an option", () =>
   assert.deepEqual([...options].sort(), [...THEMES].sort());
   assert.deepEqual(allThemes().map((t) => t.id).sort(), [...THEMES].sort());
   for (const id of THEMES) assert.equal(parseSettings({ theme: id }).theme, id);
-  assert.equal(parseSettings({ theme: "disco" }).theme, "classic");
+  assert.equal(parseSettings({ theme: "disco" }).theme, "pearly");
+  assert.equal(parseSettings({ theme: "classic" }).theme, "pearly", "the removed Classic theme");
 });
 
 test("every asset a theme names is in the package", () => {

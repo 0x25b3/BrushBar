@@ -4,12 +4,12 @@ Source art for BrushBar. Each animation is a folder of PNG frames plus `meta.jso
 
 ```
 art/
-  classic/              a theme
+  pearly/               a theme (gold, pirate, piano, princess alike)
     sparkle/            frame_000.png …, meta.json
     celebrate/
-    fairy/
-    select/
     wobble/
+    images/             still backgrounds
+  common/               shared by every theme: fairy/, select/
   icons/                icon_front_8x8.png, icon_back_11x11.png
   make_placeholder.py   draws the current placeholder art
 ```
@@ -24,4 +24,4 @@ To use hand-drawn art, export the frames from Aseprite (or any editor) as `frame
 transparent background, at the canvas size and with the section names listed in `docs/DEVELOPMENT.md`, then run
 `npm run art`. Do not run `npm run art:placeholder` afterwards: it overwrites the frame folders.
 
-Keep `.aseprite` sources next to their frames (e.g. `classic/fairy/fairy.aseprite`).
+Keep `.aseprite` sources next to their frames (e.g. `common/fairy/fairy.aseprite`).

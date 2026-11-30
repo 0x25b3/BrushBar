@@ -31,7 +31,7 @@ const stateOf = (teeth: string | null, t: Tooth) => (teeth?.[t.index] ?? "p") as
  * The plaque of one quarter, in the order it disappears. Each tooth gets about one plaque pixel per five of its
  * pixels, more of them near the gum line where plaque really sits.
  */
-export function plaqueFor(c: Chart, quarter: Quarter, teeth: string | null, style: StyleId = "classic"): PlaquePixel[] {
+export function plaqueFor(c: Chart, quarter: Quarter, teeth: string | null, style: StyleId = "pearly"): PlaquePixel[] {
   const out: PlaquePixel[] = [];
   for (const t of c.teeth) {
     if (t.quarter !== quarter) continue;
@@ -91,7 +91,7 @@ export interface BrushChart {
  * A full redraw happens only when the quarter or phase changes. In between, plaque pixels that are brushed away get
  * the tooth back from a saved copy of the plain teeth, and the progress row is redrawn when it grows.
  */
-export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId: StyleId = "classic"): BrushChart {
+export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId: StyleId = "pearly"): BrushChart {
   const style = STYLES[styleId];
   const b = new Bitmap(WIDTH, HEIGHT);
   const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) => plaqueFor(c, q, teeth, styleId));
@@ -163,7 +163,7 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId
 }
 
 /** One frame of the brushing view, drawn from scratch. */
-export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette, style: StyleId = "classic"): Bitmap {
+export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette, style: StyleId = "pearly"): Bitmap {
   const chartView = brushChart(c, teeth, pal, style);
   chartView.update(f);
   return chartView.bitmap;
@@ -172,7 +172,7 @@ export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pa
 /**
  * The tooth tracker view of the baby chart. Wobbly teeth are left out: the wobble animation draws them, jiggling.
  */
-export function drawTrackerChart(c: Chart, teeth: string, pal: Palette, styleId: StyleId = "classic"): Bitmap {
+export function drawTrackerChart(c: Chart, teeth: string, pal: Palette, styleId: StyleId = "pearly"): Bitmap {
   const style = STYLES[styleId];
   const b = new Bitmap(WIDTH, HEIGHT);
   drawGums(b, pal, 0);
@@ -188,17 +188,17 @@ export function drawTrackerChart(c: Chart, teeth: string, pal: Palette, styleId:
 }
 
 function boxFor(t: Tooth, state: ToothState, styleId: StyleId): ToothBox {
-  return STYLES[styleId].box(t, state, "baby") ?? STYLES.classic.box(t, "p", "baby")!;
+  return STYLES[styleId].box(t, state, "baby") ?? STYLES.pearly.box(t, "p", "baby")!;
 }
 
 /** Where to place a tooth's selection outline (10×9 animation canvas, outline in its top-left corner). */
-export function outlineAt(t: Tooth, state: ToothState, styleId: StyleId = "classic"): { x: number; y: number; section: string } {
+export function outlineAt(t: Tooth, state: ToothState, styleId: StyleId = "pearly"): { x: number; y: number; section: string } {
   const box = boxFor(t, state === "l" || state === "w" ? "p" : state, styleId);
   return { x: t.x - 1, y: box.top - 1, section: `sel_${t.width}x${box.h}` };
 }
 
 /** Where to place a wobbly tooth's animation (10×8 canvas, the tooth one pixel in from the left). */
-export function wobbleAt(t: Tooth, styleId: StyleId = "classic"): { x: number; y: number; section: string } {
+export function wobbleAt(t: Tooth, styleId: StyleId = "pearly"): { x: number; y: number; section: string } {
   const box = boxFor(t, "p", styleId);
   return { x: t.x - 1, y: box.top, section: `wob_${t.width}x${box.h}` };
 }

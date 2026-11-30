@@ -3,7 +3,7 @@
 import { audioPlay, audioStop } from "@shared/api";
 
 export interface Audio {
-  /** Plays a sound file from the app's package, e.g. "sounds/classic-tick.snd". Fire and forget. */
+  /** Plays a sound file from the app's package, e.g. "sounds/pearly-tick.snd". Fire and forget. */
   play(path: string): void;
   /** Stops whatever the app is playing. Resolves when the bar has answered. */
   stop(): Promise<void>;

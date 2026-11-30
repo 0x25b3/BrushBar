@@ -2,8 +2,8 @@
  * How each theme draws a tooth: its box (which rows it covers, or none), its pixels, and anything drawn over the
  * whole row of teeth (the piano's black keys). The chart code calls these; the palette supplies the colors.
  *
- *   classic  plain teeth, pointed canines, softened incisor tips
  *   pearly   rounded, shining white teeth
+ *   princess rounded, pink-white teeth, a heart gem on each upper front tooth
  *   gold     gold grills lit from the right, a diamond in each upper lateral incisor
  *   pirate   ugly teeth: uneven shades, chipped and crooked tips, decay, a gold tooth, gaps (adult chart)
  *   piano    every tooth a key of the same length, black keys between them
@@ -14,7 +14,7 @@ import { toothTop, type Chart, type Dentition, type Tooth } from "./chart.ts";
 import { rng } from "./random.ts";
 import type { ToothState } from "./teeth.ts";
 
-export const STYLE_IDS = ["classic", "pearly", "gold", "pirate", "piano"] as const;
+export const STYLE_IDS = ["pearly", "gold", "pirate", "piano", "princess"] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 
 /** How a tooth looks right now: brushed, being brushed, or still to brush. */
@@ -27,7 +27,7 @@ export interface ToothBox {
 
 /** Colors a style needs besides the tooth colors. */
 export interface StyleColors {
-  /** pirate: decay; piano: black keys; gold: diamond; pearly: shine. */
+  /** pirate: decay; piano: black keys; gold: diamond; pearly: shine; princess: the heart gem. */
   detail: string;
   /** pirate: the gold tooth. */
   accent: string;
@@ -52,23 +52,6 @@ function standardBox(t: Tooth, state: ToothState): ToothBox | null {
 const tipRow = (t: Tooth, box: ToothBox) => (t.jaw === "upper" ? box.top + box.h - 1 : box.top);
 const gumRow = (t: Tooth, box: ToothBox) => (t.jaw === "upper" ? box.top : box.top + box.h - 1);
 
-const classic: ToothStyle = {
-  box: standardBox,
-  paint(b, t, box, color) {
-    b.rect(t.x, box.top, t.width, box.h, color);
-    if (t.molar) return;
-    const tip = tipRow(t, box);
-    if (t.kind === "canine") {
-      b.set(t.x, tip, "none");
-      b.set(t.x + t.width - 1, tip, "none");
-    } else {
-      const soft = shade(color, 0.7);
-      b.set(t.x, tip, soft);
-      b.set(t.x + t.width - 1, tip, soft);
-    }
-  },
-};
-
 const pearly: ToothStyle = {
   box: standardBox,
   paint(b, t, box, color, look, colors) {
@@ -81,6 +64,27 @@ const pearly: ToothStyle = {
     const y = t.jaw === "upper" ? box.top + 1 : box.top + box.h - 2;
     b.set(t.x + t.width - 2, y, shine);
   },
+};
+
+/** A heart, 3×3, with its point towards the biting edge. */
+const HEART = ["#.#", "###", ".#."];
+
+const princess: ToothStyle = {
+  box: standardBox,
+  paint(b, t, box, color, look, colors) {
+    // Pearly's teeth with a white shine; the pink is kept for the gems.
+    pearly.paint(b, t, box, color, look, { ...colors, detail: "#FFFFFF" });
+    // A heart gem on each upper central incisor, sparkling once brushed or being brushed.
+    if (t.jaw !== "upper" || t.position !== 1 || t.width < 4) return;
+    const gem = look === "dim" ? shade(colors.detail, 0.55) : colors.detail;
+    const x0 = t.x + Math.floor((t.width - 3) / 2);
+    const y0 = box.top + 1;
+    HEART.forEach((row, j) => {
+      for (let i = 0; i < 3; i++) if (row[i] === "#") b.set(x0 + i, y0 + j, gem);
+    });
+    if (look !== "dim") b.set(x0, y0, colors.accent);
+  },
+  solid: (colors) => [colors.detail, shade(colors.detail, 0.55), colors.accent],
 };
 
 const gold: ToothStyle = {
@@ -186,4 +190,4 @@ const piano: ToothStyle = {
   solid: (colors) => [colors.detail, lighten(colors.detail, 0.3)],
 };
 
-export const STYLES: Record<StyleId, ToothStyle> = { classic, pearly, gold, pirate, piano };
+export const STYLES: Record<StyleId, ToothStyle> = { pearly, gold, pirate, piano, princess };

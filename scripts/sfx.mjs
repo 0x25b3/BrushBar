@@ -37,21 +37,6 @@ function rng(seed) {
 
 const buffer = (seconds) => new Float64Array(Math.round(seconds * RATE));
 
-/**
- * Adds a bell-like note: a sine with a little second and third harmonic, a 3 ms attack and an exponential decay.
- * `decay` is the time in seconds to fall to about a third.
- */
-function bell(out, start, freq, length, gain, decay) {
-  const from = Math.round(start * RATE);
-  const n = Math.round(length * RATE);
-  for (let i = 0; i < n && from + i < out.length; i++) {
-    const t = i / RATE;
-    const env = Math.min(1, t / 0.003) * Math.exp(-t / decay);
-    const w = 2 * Math.PI * freq * t;
-    out[from + i] += gain * env * (Math.sin(w) + 0.35 * Math.sin(2 * w) + 0.12 * Math.sin(3 * w));
-  }
-}
-
 /** Adds a sine sweep from f0 to f1 (exponential), with a smooth envelope. */
 function sweep(out, start, f0, f1, length, gain) {
   const from = Math.round(start * RATE);
@@ -64,49 +49,6 @@ function sweep(out, start, f0, f1, length, gain) {
     out[from + i] += gain * Math.sin(Math.PI * p) * Math.sin(phase);
   }
 }
-
-// ----------------------------------------------------------------------------------------------------- effects
-
-const CLASSIC = {
-  /** Count-in and button tick: a short, bright blip. */
-  tick() {
-    const out = buffer(0.09);
-    bell(out, 0, 1568, 0.09, 1, 0.018);
-    return out;
-  },
-
-  /** Quarter change: two rising chime notes, "move on". */
-  quarter() {
-    const out = buffer(0.55);
-    bell(out, 0, 1318.5, 0.3, 0.8, 0.09); // E6
-    bell(out, 0.13, 1760, 0.42, 1, 0.13); // A6
-    return out;
-  },
-
-  /** Finish: a major arpeggio up to a held top note with a sparkle on it. */
-  finish() {
-    const out = buffer(1.6);
-    const notes = [1046.5, 1318.5, 1568, 2093]; // C6 E6 G6 C7
-    notes.forEach((f, i) => bell(out, i * 0.11, f, 0.5, 0.75, 0.12));
-    bell(out, 0.44, 2093, 1.1, 0.9, 0.38);
-    bell(out, 0.44, 1568, 1.1, 0.45, 0.32);
-    const rand = rng(42);
-    for (let i = 0; i < 9; i++) bell(out, 0.5 + i * 0.075, 2600 + rand() * 1800, 0.18, 0.22, 0.035);
-    return out;
-  },
-
-  /** Tooth fairy: a rising glissando and a shower of high twinkles. */
-  fairy() {
-    const out = buffer(1.0);
-    sweep(out, 0, 900, 2600, 0.35, 0.5);
-    const rand = rng(7);
-    for (let i = 0; i < 14; i++) {
-      const at = 0.18 + i * 0.05 + rand() * 0.02;
-      bell(out, at, 2200 + rand() * 2400, 0.2, 0.35 * (1 - i / 18), 0.04);
-    }
-    return out;
-  },
-};
 
 // ------------------------------------------------------------------------------------------ more instruments
 
@@ -307,7 +249,40 @@ const PIANO = {
   },
 };
 
-const THEMES = { classic: CLASSIC, pearly: PEARLY, gold: GOLD, pirate: PIRATE, piano: PIANO };
+/** A music box: a plucked steel comb, bright and short. */
+const musicBox = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.5], [2, 0.18, 0.2], [3, 0.22, 0.12], [4.16, 0.1, 0.06]]);
+
+/** A harp string: warm, plucked, ringing. */
+const harp = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.7], [2, 0.45, 0.4], [3, 0.2, 0.25], [4, 0.1, 0.15]]);
+
+const PRINCESS = {
+  tick() {
+    const out = buffer(0.3);
+    musicBox(out, 0, NOTE("E7"), 0.3, 1);
+    return out;
+  },
+  /** Three rising music-box notes. */
+  quarter() {
+    const out = buffer(1.0);
+    ["C6", "E6", "G6"].forEach((n, i) => musicBox(out, i * 0.11, NOTE(n), 1.0 - i * 0.11, 0.8));
+    return out;
+  },
+  /** A little music-box tune, then the high note rings. */
+  finish() {
+    const out = buffer(2.2);
+    const tune = ["G6", "E6", "C7", "B6", "G6", "A6", "G6", "E7"];
+    tune.forEach((n, i) => musicBox(out, i * 0.16, NOTE(n), 2.2 - i * 0.16, i === tune.length - 1 ? 0.9 : 0.7));
+    return out;
+  },
+  /** A harp run up the pentatonic scale. */
+  fairy() {
+    const out = buffer(1.2);
+    ["C6", "D6", "E6", "G6", "A6", "C7", "D7", "E7", "G7", "A7", "C8"].forEach((n, i) => harp(out, i * 0.045, NOTE(n), 1.2 - i * 0.045, 0.45));
+    return out;
+  },
+};
+
+const THEMES = { pearly: PEARLY, gold: GOLD, pirate: PIRATE, piano: PIANO, princess: PRINCESS };
 
 // ---------------------------------------------------------------------------------------------- WAV overrides
 

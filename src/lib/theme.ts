@@ -3,10 +3,10 @@
  * background that shows between the teeth, its animations and its sounds.
  *
  * Assets are named `<theme>-<name>` because busy-cli packs `animations/`, `images/` and `sounds/` flat. Themes share
- * an asset by pointing at another theme's file (the selection outline and the tooth fairy are Classic's for all).
+ * the `common-*` files: the selection outline and the tooth fairy.
  */
 
-import type { ThemeId } from "./settings.ts";
+import { DEFAULT_THEME, type ThemeId } from "./settings.ts";
 import type { StyleColors, StyleId } from "./toothStyles.ts";
 
 export interface Palette extends StyleColors {
@@ -60,8 +60,8 @@ export interface Theme {
 const anims = (id: string): Theme["anim"] => ({
   sparkle: `animations/${id}-sparkle.anim`,
   celebrate: `animations/${id}-celebrate.anim`,
-  fairy: "animations/classic-fairy.anim",
-  select: "animations/classic-select.anim",
+  fairy: "animations/common-fairy.anim",
+  select: "animations/common-select.anim",
   wobble: `animations/${id}-wobble.anim`,
 });
 
@@ -76,26 +76,6 @@ const sounds = (id: string, perQuarter = false): Theme["sounds"] => {
 };
 
 const THEMES: Record<ThemeId, Theme> = {
-  classic: {
-    id: "classic",
-    style: "classic",
-    palette: {
-      gum: "#7A1E2E",
-      progress: "#2FD67A",
-      toothDim: "#5A5A52",
-      toothClean: "#A8B4B0",
-      toothBright: "#FFFFFF",
-      plaque: "#C8961E",
-      plaqueDark: "#7A5410",
-      babyTooth: "#B4B4AA",
-      adultTooth: "#FFFFFF",
-      detail: "#FFFFFF",
-      accent: "#E0A020",
-    },
-    background: null,
-    anim: anims("classic"),
-    sounds: sounds("classic"),
-  },
   /** Very white teeth in a mouth: a dark throat with its uvula behind them, the tongue below. */
   pearly: {
     id: "pearly",
@@ -180,10 +160,31 @@ const THEMES: Record<ThemeId, Theme> = {
     anim: anims("piano"),
     sounds: sounds("piano", true),
   },
+  /** Pink and sparkly: pink-white teeth, heart gems, hearts floating behind, a music box. */
+  princess: {
+    id: "princess",
+    style: "princess",
+    palette: {
+      gum: "#FF7EB0",
+      progress: "#C86BFF",
+      toothDim: "#C8A8BA",
+      toothClean: "#FFE0EE",
+      toothBright: "#FFF6FA",
+      plaque: "#E0C040",
+      plaqueDark: "#A88A20",
+      babyTooth: "#FFE8F2",
+      adultTooth: "#FFFFFF",
+      detail: "#FF2A8A",
+      accent: "#FFC8E0",
+    },
+    background: { animation: "animations/princess-hearts.anim", section: "float" },
+    anim: anims("princess"),
+    sounds: sounds("princess"),
+  },
 };
 
 export function theme(id: ThemeId): Theme {
-  return THEMES[id] ?? THEMES.classic;
+  return THEMES[id] ?? THEMES[DEFAULT_THEME];
 }
 
 export function allThemes(): Theme[] {

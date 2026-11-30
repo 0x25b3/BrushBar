@@ -2,7 +2,8 @@
 """
 Draws BrushBar's placeholder art, pixel by pixel and from fixed seeds, into art/<theme>/:
 
-    art/classic/<animation>/frame_000.png …   one folder per animation, plus meta.json (fps and sections)
+    art/<theme>/<animation>/frame_000.png …   one folder per animation, plus meta.json (fps and sections)
+    art/common/                                the tooth fairy and the selection outline, shared by all themes
     art/icons/icon_front_8x8.png               the app icons
     art/icons/icon_back_11x11.png
 
@@ -107,70 +108,6 @@ def glint(c: Canvas, x: int, y: int, size: int) -> None:
     if size >= 3:
         for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
             c.set(x + dx, y + dy, GLINT_TIP)
-
-
-#: How a glint grows and fades over its life, frame by frame.
-GLINT_LIFE = [1, 2, 2, 3, 3, 3, 2, 2, 1, 1]
-
-
-def sparkle_frames() -> list[Canvas]:
-    """36×8, 50 frames looping: glints pop up over the teeth rows (1–6) of a quarter, staggered and seamless."""
-    rand = random.Random(7)
-    count, period = 50, 50
-    glints = [(rand.randrange(2, 34), rand.randrange(1, 7), start) for start in range(0, period, 7)]
-    frames = []
-    for f in range(count):
-        c = Canvas(36, 8)
-        for x, y, start in glints:
-            age = (f - start) % period
-            if age < len(GLINT_LIFE):
-                glint(c, x, y, GLINT_LIFE[age])
-        frames.append(c)
-    return frames
-
-
-# --------------------------------------------------------------------------------------------- celebration
-
-CONFETTI = [rgba(h) for h in ("#FF4F7B", "#FFD23F", "#2FD67A", "#3FA9F5", "#B36BFF", "#FFFFFF")]
-
-
-def celebrate_frames() -> tuple[list[Canvas], list[tuple[str, int, int]]]:
-    """72×16: "burst" (40 frames, once) throws confetti from the middle; "glow" (50 frames, loop) twinkles."""
-    rand = random.Random(11)
-    frames: list[Canvas] = []
-    pieces = []
-    for _ in range(46):
-        angle = rand.uniform(0, 2 * math.pi)
-        speed = rand.uniform(0.8, 2.2)
-        pieces.append((math.cos(angle) * speed * 1.8, math.sin(angle) * speed * 0.7 - 0.6, rand.choice(CONFETTI), rand.randrange(0, 6)))
-    for f in range(40):
-        c = Canvas(72, 16)
-        # A ring flash in the first frames.
-        if f < 6:
-            r = 2 + f * 3
-            for a in range(0, 360, 8):
-                c.set(round(36 + math.cos(math.radians(a)) * r * 1.6), round(8 + math.sin(math.radians(a)) * r * 0.5), fade(GLINT_ARM, 1 - f / 7))
-        for vx, vy, color, delay in pieces:
-            t = f - delay
-            if t < 0:
-                continue
-            x = 36 + vx * t
-            y = 8 + vy * t + 0.06 * t * t
-            left = 1.0 if f < 30 else max(0.0, (40 - f) / 10)
-            if left > 0:
-                c.set(round(x), round(y), fade(color, left))
-        frames.append(c)
-    burst_end = len(frames) - 1
-    # Glow: glints over the whole chart, seamless over 50 frames.
-    glints = [(rand.randrange(2, 70), rand.choice([2, 3, 4, 11, 12, 13]), rand.randrange(0, 50)) for _ in range(9)]
-    for f in range(50):
-        c = Canvas(72, 16)
-        for x, y, start in glints:
-            age = (f - start) % 50
-            if age < len(GLINT_LIFE):
-                glint(c, x, y, min(2, GLINT_LIFE[age]))
-        frames.append(c)
-    return frames, [("burst", 0, burst_end), ("glow", burst_end + 1, len(frames) - 1)]
 
 
 # ------------------------------------------------------------------------------------------------ tooth fairy
@@ -529,20 +466,70 @@ def piano() -> None:
     save_animation("piano", "wobble", frames, sections)
 
 
+# Princess: pink, hearts, glitter.
+
+HEART_BIG = [".#.#.", "#####", ".###.", "..#.."]
+HEART_SMALL = ["#.#", "###", ".#."]
+PINKS = [rgba("#FF6FB0"), rgba("#FF2A8A"), rgba("#C86BFF"), rgba("#FFC8E0")]
+
+
+def heart(c: Canvas, x: int, y: int, color: Color, big: bool = False) -> None:
+    for j, row in enumerate(HEART_BIG if big else HEART_SMALL):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                c.set(x + i, y + j, color)
+
+
+def princess() -> None:
+    life = [1, 2, 3, 3, 3, 2, 1]
+
+    def pop(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < 12:
+            # A small heart that rises a little and fades, with a white glint beside it.
+            heart(c, x - 1, y - 1 - age // 6, fade(PINKS[(x + y) % 3], 1 - age / 13))
+        elif age < 12 + len(life):
+            star8(c, (x + 5) % 36, y, min(2, life[age - 12]), rgba("#FFFFFF"), rgba("#FFC8E0"), rgba("#FF6FB0"))
+
+    sparkle = glints_loop(36, 8, 6, 61, pop, rows=[2, 3, 4, 5])
+    save_animation("princess", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    burst = fountain(22, 62, lambda c, x, y, kind, t, left: heart(c, x - 2, y - 2, fade(PINKS[kind % 4], left), big=kind % 2 == 0), spread=2.6)
+
+    def twinkle(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < len(life):
+            star8(c, x, y, min(2, life[age]), rgba("#FFFFFF"), rgba("#FFC8E0"), rgba("#FF6FB0"))
+
+    glow = glints_loop(72, 16, 10, 63, twinkle, rows=[2, 3, 4, 11, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("princess", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#FFE8F2"), rgba("#FF3FA0"))
+    save_animation("princess", "wobble", frames, sections)
+
+    # Behind the teeth: deep berry, with hearts floating slowly upwards and swaying; a seamless 6 s loop.
+    count, period = 150, 30
+    rand = random.Random(64)
+    hearts = [(rand.randrange(-2, 70), rand.randrange(period), rand.random() < 0.4, rand.randrange(3), rand.random() * 6.28) for _ in range(16)]
+    frames = []
+    for f in range(count):
+        c = Canvas(72, 16)
+        for y in range(16):
+            c.rect(0, y, 72, 1, rgba("#2A0620") if y < 5 else rgba("#3A0A2C") if y < 11 else rgba("#4A0E36"))
+        for x0, y0, big, color, phase in hearts:
+            y = (y0 - f // 5) % period - 6
+            x = x0 + round(math.sin(phase + f * 2 * math.pi / 75))
+            heart(c, x, y, PINKS[color] if not big else scale(PINKS[color], 0.8), big)
+        frames.append(c)
+    save_animation("princess", "hearts", frames, [("float", 0, count - 1)])
+
+
 def main() -> None:
-    theme = "classic"
-    save_animation(theme, "sparkle", sparkle_frames(), [("sparkle", 0, 49)])
-    frames, sections = celebrate_frames()
-    save_animation(theme, "celebrate", frames, sections)
-    save_animation(theme, "fairy", fairy_frames(), [("fairy", 0, 39)])
+    save_animation("common", "fairy", fairy_frames(), [("fairy", 0, 39)])
     frames, sections = select_frames()
-    save_animation(theme, "select", frames, sections)
-    frames, sections = wobble_frames()
-    save_animation(theme, "wobble", frames, sections)
+    save_animation("common", "select", frames, sections)
     pearly()
     gold()
     pirate()
     piano()
+    princess()
     icons()
 
 

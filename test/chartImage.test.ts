@@ -6,7 +6,7 @@ import { brushChart, drawBrushChart, drawTrackerChart, outlineAt, plaqueFor, wob
 import { COUNT_IN_MS, startSession, view } from "../src/lib/session.ts";
 import { theme } from "../src/lib/theme.ts";
 
-const pal = theme("classic").palette;
+const pal = theme("pearly").palette;
 
 test("XPM2 rows are re-encoded after a change", () => {
   const b = new Bitmap(2, 1);

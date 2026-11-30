@@ -10,7 +10,7 @@ test("no settings at all: one guest profile and the defaults", () => {
     assert.equal(s.minutes, 2);
     assert.equal(s.streakRule, 2);
     assert.equal(s.sound, true);
-    assert.equal(s.theme, "classic");
+    assert.equal(s.theme, "pearly");
   }
 });
 
@@ -59,10 +59,11 @@ test("colors", () => {
 });
 
 test("a profile's theme: its own choice, else the settings page's", () => {
-  assert.equal(profileTheme("pirate", "classic"), "pirate");
+  assert.equal(profileTheme("pirate", "pearly"), "pirate");
+  assert.equal(profileTheme("classic", "pearly"), "pearly", "the removed Classic theme falls back");
   assert.equal(profileTheme(null, "piano"), "piano");
   assert.equal(profileTheme("disco", "gold"), "gold");
-  assert.equal(nextTheme("classic", 1), "pearly");
-  assert.equal(nextTheme("piano", 1), "classic", "wraps forward");
-  assert.equal(nextTheme("classic", -1), "piano", "wraps backward");
+  assert.equal(nextTheme("pearly", 1), "gold");
+  assert.equal(nextTheme("princess", 1), "pearly", "wraps forward");
+  assert.equal(nextTheme("pearly", -1), "princess", "wraps backward");
 });

@@ -4,7 +4,7 @@ Human-made sounds and music that replace BrushBar's synthesized effects, one fol
 
 ```
 sounds/
-  classic/
+  pearly/
     tick.wav      count-in and button tick, very short
     quarter.wav   a new quarter of the mouth, under a second
     finish.wav    the end of a session, a short jingle (about 1.5 s)

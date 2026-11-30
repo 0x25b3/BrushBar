@@ -97,10 +97,11 @@ replace them, keeping the canvas size and section names:
 | --- | --- | --- |
 | sparkle | 36x8 | `sparkle` (loop) |
 | celebrate | 72x16 | `burst` (once), `glow` (loop) |
-| fairy | 24x16 | `fairy` (once); Classic's is shared by all themes |
-| select | 10x9 | `sel_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–7 (loop); Classic's is shared |
+| fairy | 24x16 | `fairy` (once); one for all themes, in `art/common/` |
+| select | 10x9 | `sel_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–7 (loop); one for all, in `art/common/` |
 | wobble | 10x8 | `wob_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–6 (loop) |
 | sea (Pirate) | 72x16 | `sail` (loop): the background |
+| hearts (Princess) | 72x16 | `float` (loop): the background |
 
 Still backgrounds are PNGs in `art/<theme>/images/` (Pearly's `mouth.png`, 72x16).
 
@@ -127,11 +128,11 @@ A theme (`src/lib/theme.ts`) is a palette, a tooth style, an optional background
 
 | Theme | Tooth style (`src/lib/toothStyles.ts`) | Background | Sounds |
 | --- | --- | --- | --- |
-| Classic | plain, pointed canines | none | chimes |
-| Pearly white | rounded, shining | still: throat, uvula, tongue | glass |
+| Pearly white (default) | rounded, shining | still: throat, uvula, tongue | glass |
 | Golden grills | gold lit from the right, diamonds | none | coins, "cha-ching" |
 | Pirate | uneven, chipped, decayed, a gold tooth, gaps (adult chart) | animated: night sea, a ship | ship's bell, squeezebox |
 | Piano | equal keys, black keys between | none | a chord per quarter (I-IV-V-I) |
+| Princess | rounded, pink-white, heart gems on the upper front teeth | animated: hearts floating up | music box, harp |
 
 The chart's transparent pixels (the mouth gap, the gaps between teeth) show the background, which sits under the chart
 at z 0. A tooth style decides each tooth's box and pixels and can draw over the row (the piano's black keys); plaque
@@ -142,7 +143,7 @@ checks that every asset a theme names exists and that every theme draws correctl
 ## Notes on the platform
 
 - The app talks to the bar through `shared/api.ts` rather than busy-lib's client: loading that client took about a
-  fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 81 KiB (88 KiB with the Pirate theme).
+  fifth of the default 128 KiB heap. With it gone, a whole session with theme switches and the tracker peak at about 93 KiB.
 - The time left on the back screen was checked against a wall clock on a real bar: it stays within a second.
 - `docs/media/demo.gif` (front display) and `docs/media/brushbar-post.mp4` (1080x1920) were recorded with
   `busy-emulator record`.

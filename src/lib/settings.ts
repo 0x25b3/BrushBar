@@ -20,17 +20,20 @@ export interface Profile {
   color: string;
 }
 
-export const THEMES = ["classic", "pearly", "gold", "pirate", "piano"] as const;
+export const THEMES = ["pearly", "gold", "pirate", "piano", "princess"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
 /** Short names, as the back display shows them. */
 export const THEME_NAMES: Record<ThemeId, string> = {
-  classic: "Classic",
   pearly: "Pearly white",
   gold: "Golden grills",
   pirate: "Pirate",
   piano: "Piano",
+  princess: "Princess",
 };
+
+/** The theme for profiles that have not chosen one, when the settings page names none. */
+export const DEFAULT_THEME: ThemeId = "pearly";
 
 export function isThemeId(v: unknown): v is ThemeId {
   return (THEMES as readonly unknown[]).includes(v);
@@ -132,6 +135,6 @@ export function parseSettings(raw: unknown): Settings {
     minutes: values.minutes === "3" ? 3 : 2,
     streakRule: values.streak_rule === "1" ? 1 : 2,
     sound: typeof values.sound === "boolean" ? values.sound : true,
-    theme: isThemeId(values.theme) ? values.theme : "classic",
+    theme: isThemeId(values.theme) ? values.theme : DEFAULT_THEME,
   };
 }
