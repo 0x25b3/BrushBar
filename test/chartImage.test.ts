@@ -103,7 +103,7 @@ test("a child's chart shows gaps and taller adult teeth while brushing", () => {
   const teeth = [...("p".repeat(20))].map((s, i) => (i === lost.index ? "l" : i === adult.index ? "a" : s)).join("");
   const b = drawBrushChart(c, teeth, { phase: "done", quarter: 3, quarterProgress: 1, progress: 1 }, pal);
   for (let y = 1; y <= 6; y++) assert.equal(b.get(lost.x + 2, y), "none");
-  assert.equal(b.get(adult.x + 2, 8), pal.toothClean, "one pixel taller, into the mouth gap");
+  assert.equal(b.get(adult.x + 2, 8), pal.toothBright, "one pixel taller, into the mouth gap");
 });
 
 test("tracker chart: wobbly teeth are left for the animation, adult teeth are brighter", () => {

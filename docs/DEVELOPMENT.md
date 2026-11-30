@@ -1,0 +1,135 @@
+# BrushBar: development
+
+BrushBar is a JavaScript app for the BUSY Bar, written in TypeScript and built with
+[busy-cli](https://www.npmjs.com/package/@busy-app/cli). It runs in the bar's JerryScript runtime, not in Node or a
+browser. The project started from `npm create @busy-app/app`; `AGENTS.md` holds the platform rules.
+
+## Requirements
+
+- Node 24 (see `.nvmrc`; Node 26 is not supported by the toolchain).
+- For the art pipeline only: Python 3 with Pillow, and a copy of the BUSY Bar firmware's `scripts/` folder (see below).
+- A BUSY Bar on USB (`10.0.4.20`), or [BUSY Bar Emulator](https://github.com/busy-app/busybar-emulator).
+
+## Commands
+
+```sh
+npm install
+npm test                 # unit tests of the pure logic (node --test, no extra dependencies)
+npm run typecheck
+npm run build            # dist/io.github.0x25b3.brushbar.tgz
+npm run app:install      # upload and install on the bar over USB
+npm run app:run          # start it there
+npm run sfx              # synthesize src/sounds/*.snd
+npm run art:placeholder  # draw the placeholder frames into art/
+npm run art              # pack art/ into src/animations/*.anim and the icons (needs FIRMWARE, see below)
+```
+
+With BUSY Bar Emulator: `busy-emulator dev . --once`, `busy-emulator screenshot`, `busy-emulator press start`,
+`busy-emulator time advance 30s`, `busy-emulator logs --since-run`.
+
+## Layout
+
+```
+src/
+  main.ts            entry point: settings, store, screen switching, one input listener, clean exit
+  lib/               pure logic, unit-tested, no device calls
+    chart.ts         baby (20) and adult (28) tooth layouts on 72x16, FDI numbers, quarters, arch order
+    session.ts       count-in and four quarters over timestamps; pause and resume
+    streak.ts        morning/evening slots (14:00), streak rules, seven days of history
+    teeth.ts         present → wobbly → lost (dated) → adult tooth in, with one-step undo
+    store.ts         the localStorage data: validation and debounced writes
+    settings.ts      settings values → profiles and options, with safe defaults
+    dates.ts         local days and hours from a UTC offset
+    bitmap.ts        indexed pixels → XPM2 text for the `xpmbitmap` display element
+    chartImage.ts    the chart as a bitmap: quarters, plaque, progress bar, tracker states
+    avatar.ts        a profile's tooth in its color
+    theme.ts         palette, animations and sounds of a theme
+  screens/           picker, session, tracker: each draws its elements and owns its timers
+  ui/display.ts      sends only changed elements, one request in flight
+  ui/audio.ts        sounds, respecting the setting
+  appmeta/           manifest, settings page, icons
+  animations/        packed .anim files (generated, committed)
+  sounds/            .snd files (generated, committed)
+shared/api.ts        the handful of HTTP API calls, over fetch
+art/                 source art: frame folders with meta.json, icons, the placeholder generator
+sounds/              human-made replacements for the synthesized sounds (see sounds/README.md)
+scripts/             build-art.py, sfx.mjs
+test/                unit tests
+```
+
+## How it draws
+
+The bar redraws the front screen from JavaScript only a few times a second, so motion lives in `.anim` files that
+the firmware plays, and JavaScript sends what changes:
+
+- **The chart** is one `xpmbitmap` element built in code (`chartImage.ts`). During a session it is rebuilt once a
+  second, when plaque goes or the progress bar grows; unchanged elements are never resent.
+- **Sparkles** over the quarter being brushed, the **celebration**, the **tooth fairy**, the **selection outline**
+  and the **wobbling teeth** are `.anim` sections placed over the chart. One sparkle section serves all four
+  quarters; outline and wobble have a section per tooth size.
+- **The time left** on the back is a text element in big digits, sent with the per-second chart update. The firmware's
+  `countdown` element would update itself, but it draws only in a small font.
+
+## Data
+
+`localStorage` key `brushbar`, keyed by profile slot so a rename keeps the data:
+
+```json
+{ "v": 1, "p": { "2": { "slots": [[20788, 3]], "streak": 4, "streakDay": 20788, "best": 9,
+  "teeth": "ppwpplpppppppppppppp", "lost": { "61": "2026-12-03" }, "undo": { "i": 5, "t": "w", "d": null } } } }
+```
+
+`slots` are `[local day number, mask]` pairs for the last seven days (1 = morning, 2 = evening). `teeth` has one
+character per baby tooth in chart order (upper 55…51 61…65, lower 85…81 71…75). Every `setItem` rewrites the store to
+flash, so writes wait for 3 s of quiet; a finished session and quitting write at once.
+
+## Art pipeline
+
+`art/<theme>/<animation>/` holds `frame_000.png …` and a `meta.json` with the frame rate and named sections. The
+placeholder frames come from `art/make_placeholder.py`; hand-drawn frames (exported from Aseprite or any editor) can
+replace them, keeping the canvas size and section names:
+
+| Animation | Canvas | Sections |
+| --- | --- | --- |
+| sparkle | 36x8 | `sparkle` (loop) |
+| celebrate | 72x16 | `burst` (once), `glow` (loop) |
+| fairy | 24x16 | `fairy` (once) |
+| select | 10x9 | `sel_<w>x<h>` per tooth size (loop) |
+| wobble | 10x8 | `wob_<w>x<h>` per tooth size (loop) |
+
+`scripts/build-art.py` packs them with the firmware's own encoder, `scripts/seq2anim.py` from
+[busybar-firmware](https://github.com/busy-app/busybar-firmware) (GPLv2; used as a tool, not included here):
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/busy-app/busybar-firmware.git ../busybar-firmware
+git -C ../busybar-firmware sparse-checkout set scripts
+npm run art      # FIRMWARE defaults to ../busybar-firmware
+```
+
+busy-cli packs `animations/` and `sounds/` flat, so a theme's files are named `<theme>-<name>`.
+
+## Sounds
+
+`scripts/sfx.mjs` synthesizes the tick, quarter chime, finish jingle and tooth fairy deterministically, then
+high-passes them at 250 Hz and normalizes their loudness. A WAV at `sounds/<theme>/<name>.wav` replaces the
+synthesized sound on the next run. Output: raw PCM, signed 16-bit little-endian, mono, 44.1 kHz.
+
+## Themes
+
+A theme is a palette, the five animations and four sounds (`src/lib/theme.ts`). Classic ships now; Monsters and
+Space are planned: add art under `art/<id>/`, sounds under `sounds/<id>/`, an entry in `theme.ts` and an option in
+`settings.json`.
+
+## Notes on the platform
+
+- The app talks to the bar through `shared/api.ts` rather than busy-lib's client: loading that client took about a
+  fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 74 KiB.
+- Settings are read with `GET /api/apps/settings?app_id=…`; the template's `loadValues()` read a global the
+  firmware does not provide.
+- `DELETE /api/audio/play` answers 410 when nothing is playing; that is not an error here.
+- The local UTC offset comes from `GET /api/time`, falling back to `Date#getTimezoneOffset()`.
+
+## Releasing
+
+Pushing a tag equal to the manifest `version` (e.g. `1.0.0`) builds the app and attaches
+`io.github.0x25b3.brushbar-<version>.tgz` to a GitHub release (`.github/workflows/release.yml`).

@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+/**
+ * Makes BrushBar's sound effects as `.snd` files: raw PCM, signed 16-bit little-endian, mono, 44.1 kHz, the format
+ * the bar plays.
+ *
+ * Every effect is synthesized here from fixed numbers and a fixed seed, so the output is the same on every run and
+ * the app owns every sound outright. Output: `src/sounds/<theme>-<name>.snd`. A human-made sound replaces a synthesized
+ * one: put a WAV file (PCM 16/24-bit or
+ * 32-bit float, mono or stereo, 44.1 kHz) at `sounds/<theme>/<name>.wav` and run this script again.
+ *
+ * Both kinds go through the same finishing: a 250 Hz high-pass (the bar's small speaker has no bass, and low end only
+ * eats loudness), short fades against clicks, and normalization to a common loudness with a peak ceiling.
+ *
+ *     node scripts/sfx.mjs
+ */
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const RATE = 44_100;
+const THEME = "classic";
+
+// ------------------------------------------------------------------------------------------------ building blocks
+
+/** Deterministic PRNG (mulberry32). */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const buffer = (seconds) => new Float64Array(Math.round(seconds * RATE));
+
+/**
+ * Adds a bell-like note: a sine with a little second and third harmonic, a 3 ms attack and an exponential decay.
+ * `decay` is the time in seconds to fall to about a third.
+ */
+function bell(out, start, freq, length, gain, decay) {
+  const from = Math.round(start * RATE);
+  const n = Math.round(length * RATE);
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const t = i / RATE;
+    const env = Math.min(1, t / 0.003) * Math.exp(-t / decay);
+    const w = 2 * Math.PI * freq * t;
+    out[from + i] += gain * env * (Math.sin(w) + 0.35 * Math.sin(2 * w) + 0.12 * Math.sin(3 * w));
+  }
+}
+
+/** Adds a sine sweep from f0 to f1 (exponential), with a smooth envelope. */
+function sweep(out, start, f0, f1, length, gain) {
+  const from = Math.round(start * RATE);
+  const n = Math.round(length * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const p = i / n;
+    const f = f0 * Math.pow(f1 / f0, p);
+    phase += (2 * Math.PI * f) / RATE;
+    out[from + i] += gain * Math.sin(Math.PI * p) * Math.sin(phase);
+  }
+}
+
+// ----------------------------------------------------------------------------------------------------- effects
+
+const EFFECTS = {
+  /** Count-in and button tick: a short, bright blip. */
+  tick() {
+    const out = buffer(0.09);
+    bell(out, 0, 1568, 0.09, 1, 0.018);
+    return out;
+  },
+
+  /** Quarter change: two rising chime notes, "move on". */
+  quarter() {
+    const out = buffer(0.55);
+    bell(out, 0, 1318.5, 0.3, 0.8, 0.09); // E6
+    bell(out, 0.13, 1760, 0.42, 1, 0.13); // A6
+    return out;
+  },
+
+  /** Finish: a major arpeggio up to a held top note with a sparkle on it. */
+  finish() {
+    const out = buffer(1.6);
+    const notes = [1046.5, 1318.5, 1568, 2093]; // C6 E6 G6 C7
+    notes.forEach((f, i) => bell(out, i * 0.11, f, 0.5, 0.75, 0.12));
+    bell(out, 0.44, 2093, 1.1, 0.9, 0.38);
+    bell(out, 0.44, 1568, 1.1, 0.45, 0.32);
+    const rand = rng(42);
+    for (let i = 0; i < 9; i++) bell(out, 0.5 + i * 0.075, 2600 + rand() * 1800, 0.18, 0.22, 0.035);
+    return out;
+  },
+
+  /** Tooth fairy: a rising glissando and a shower of high twinkles. */
+  fairy() {
+    const out = buffer(1.0);
+    sweep(out, 0, 900, 2600, 0.35, 0.5);
+    const rand = rng(7);
+    for (let i = 0; i < 14; i++) {
+      const at = 0.18 + i * 0.05 + rand() * 0.02;
+      bell(out, at, 2200 + rand() * 2400, 0.2, 0.35 * (1 - i / 18), 0.04);
+    }
+    return out;
+  },
+};
+
+// ---------------------------------------------------------------------------------------------- WAV overrides
+
+/** Reads a PCM WAV into mono float samples at 44.1 kHz. */
+function readWav(path) {
+  const b = readFileSync(path);
+  if (b.toString("ascii", 0, 4) !== "RIFF" || b.toString("ascii", 8, 12) !== "WAVE") throw new Error(`${path}: not a WAV file`);
+  let fmt = null;
+  let data = null;
+  for (let at = 12; at + 8 <= b.length; ) {
+    const id = b.toString("ascii", at, at + 4);
+    const size = b.readUInt32LE(at + 4);
+    if (id === "fmt ") fmt = { format: b.readUInt16LE(at + 8), channels: b.readUInt16LE(at + 10), rate: b.readUInt32LE(at + 12), bits: b.readUInt16LE(at + 22) };
+    if (id === "data") data = b.subarray(at + 8, at + 8 + size);
+    at += 8 + size + (size & 1);
+  }
+  if (!fmt || !data) throw new Error(`${path}: no fmt or data chunk`);
+  if (fmt.rate !== RATE) throw new Error(`${path}: ${fmt.rate} Hz; export it at ${RATE} Hz`);
+  const format = fmt.format === 0xfffe ? (fmt.bits === 32 ? 3 : 1) : fmt.format;
+  const bytes = fmt.bits / 8;
+  const frames = Math.floor(data.length / (bytes * fmt.channels));
+  const out = new Float64Array(frames);
+  for (let i = 0; i < frames; i++) {
+    let sum = 0;
+    for (let ch = 0; ch < fmt.channels; ch++) {
+      const at = (i * fmt.channels + ch) * bytes;
+      if (format === 3 && fmt.bits === 32) sum += data.readFloatLE(at);
+      else if (format === 1 && fmt.bits === 16) sum += data.readInt16LE(at) / 32768;
+      else if (format === 1 && fmt.bits === 24) sum += data.readIntLE(at, 3) / 8388608;
+      else throw new Error(`${path}: ${fmt.bits}-bit format ${format} is not supported; use PCM 16/24-bit or 32-bit float`);
+    }
+    out[i] = sum / fmt.channels;
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------- finishing
+
+/** 2nd-order Butterworth high-pass, run twice (24 dB/octave). */
+function highPass(x, cutoff) {
+  const w = Math.tan((Math.PI * cutoff) / RATE);
+  const q = Math.SQRT1_2;
+  const norm = 1 / (1 + w / q + w * w);
+  const b0 = norm, b1 = -2 * norm, b2 = norm;
+  const a1 = 2 * (w * w - 1) * norm, a2 = (1 - w / q + w * w) * norm;
+  let y = x;
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Float64Array(y.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < y.length; i++) {
+      const v = b0 * y[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = y[i]; y2 = y1; y1 = v;
+      out[i] = v;
+    }
+    y = out;
+  }
+  return y;
+}
+
+function fades(x, ms = 4) {
+  const n = Math.min(Math.round((ms / 1000) * RATE), Math.floor(x.length / 2));
+  for (let i = 0; i < n; i++) {
+    x[i] *= i / n;
+    x[x.length - 1 - i] *= i / n;
+  }
+  return x;
+}
+
+/** Scales to a common RMS loudness, but never past the peak ceiling. */
+function normalize(x, targetRmsDb = -14, ceilingDb = -1) {
+  let sum = 0, peak = 0;
+  for (const v of x) {
+    sum += v * v;
+    peak = Math.max(peak, Math.abs(v));
+  }
+  const rms = Math.sqrt(sum / x.length);
+  if (rms === 0) return x;
+  const gain = Math.min(Math.pow(10, targetRmsDb / 20) / rms, Math.pow(10, ceilingDb / 20) / peak);
+  return x.map((v) => v * gain);
+}
+
+function toSnd(x) {
+  const out = Buffer.alloc(x.length * 2);
+  for (let i = 0; i < x.length; i++) out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), i * 2);
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------------- main
+
+// busy-cli packs sounds/ flat, so the theme goes into the file name.
+const target = join(ROOT, "src", "sounds");
+mkdirSync(target, { recursive: true });
+for (const [name, make] of Object.entries(EFFECTS)) {
+  const human = join(ROOT, "sounds", THEME, `${name}.wav`);
+  const source = existsSync(human) ? readWav(human) : make();
+  const snd = toSnd(normalize(fades(highPass(source, 250))));
+  const file = join(target, `${THEME}-${name}.snd`);
+  writeFileSync(file, snd);
+  const from = existsSync(human) ? relative(ROOT, human) : "synthesized";
+  console.log(`  ${relative(ROOT, file)}: ${(snd.length / 2 / RATE).toFixed(2)} s, ${snd.length} bytes (${from})`);
+}

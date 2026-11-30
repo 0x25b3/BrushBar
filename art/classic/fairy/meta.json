@@ -1,0 +1,11 @@
+{
+  "fps": 25,
+  "color_mode": "argb8888",
+  "sections": [
+    {
+      "name": "fairy",
+      "start": 0,
+      "end": 39
+    }
+  ]
+}

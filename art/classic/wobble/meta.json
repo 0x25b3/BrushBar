@@ -1,0 +1,26 @@
+{
+  "fps": 25,
+  "color_mode": "argb8888",
+  "sections": [
+    {
+      "name": "wob_5x6",
+      "start": 0,
+      "end": 24
+    },
+    {
+      "name": "wob_4x6",
+      "start": 25,
+      "end": 49
+    },
+    {
+      "name": "wob_7x5",
+      "start": 50,
+      "end": 74
+    },
+    {
+      "name": "wob_8x5",
+      "start": 75,
+      "end": 99
+    }
+  ]
+}

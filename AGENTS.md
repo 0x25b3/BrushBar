@@ -1,6 +1,15 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on `BrushBar` (`io.github.0x25b3.brushbar`), a JavaScript application for the BUSY Bar. See [README.md](./README.md) for the full build, packaging and manifest reference.
+Instructions for AI coding agents working on `BrushBar` (`io.github.0x25b3.brushbar`), a JavaScript application for the BUSY Bar. See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for the build, the art and sound pipelines and the code layout; [README.md](./README.md) is the user-facing description and doubles as the catalog text (keep it under 4000 characters, Markdown headings 1–2, bold, italic, lists and links only).
+
+## This project
+
+- Everything in the repository is in English: code, comments, docs, UI strings, commit messages.
+- Pure logic lives in `src/lib/` and is unit-tested (`npm test`); keep device calls out of it. Screens in `src/screens/` draw elements and own their timers.
+- Device calls go through `shared/api.ts` (plain `fetch`), not busy-lib's client, which cost about a fifth of the 128 KiB heap. Drawing goes through `src/ui/display.ts`, which sends only changed elements with one request in flight.
+- Motion belongs in `.anim` files (`art/` → `npm run art`); JavaScript redraws the chart bitmap at most once a second.
+- busy-cli packs `animations/` and `sounds/` flat: name assets `<theme>-<name>`.
+- Generated assets (`src/animations`, `src/sounds`, icons) are committed: the catalog builds offline without running project scripts.
 
 The app runs on the bar itself, in the firmware's embedded [JerryScript](https://compat-table.github.io/compat-table/es2016plus/#jerryscript3_0_0) runtime. It is not Node.js and not a browser.
 
@@ -72,7 +81,7 @@ The BUSY Bar is a small embedded device. The JavaScript runtime, the web server 
 - Every API call is an HTTP request handled by the device's web server. It costs CPU and memory on the bar and can be slow. Poll on human time scales (seconds or minutes), never per frame and never in a loop.
 - Keep at most one display request in flight. When one is still unanswered, skip or coalesce the next update rather than queueing it.
 - Do not retry immediately on failure. Use a bounded backoff, and stop retrying while the device reports that it is offline or still connecting.
-- Send only what changed. Elements are addressed by `id`, so update an element instead of redrawing the whole screen; clear removed ids once with `DisplayClear` instead of resending an empty frame.
+- Send only what changed. Elements are addressed by `id`, so update an element instead of redrawing the whole screen; clear removed ids once instead of resending an empty frame.
 - Run timers only while something needs updating, and clear them when the app is idle. Do not use `setInterval(..., 0)` or a `while` loop as a wait.
 - Prefer coarse, aligned timers: redraw on the minute rather than every 100 ms, and refresh remote data every few minutes rather than every few seconds.
 - Package images, animations and sounds with the app instead of downloading them at runtime, and keep them small. Do not decode large files into memory.
@@ -81,14 +90,14 @@ When in doubt, choose the cheaper option: a slower refresh, fewer requests, less
 
 ## Display, input and settings
 
-- The screen is 72×16 pixels. Build a tree with `row`, `column` and `stack` from `@busy-app/busy-lib`, render it with `render()`, and send the elements with `device.DisplayDraw({ application_name: APP, priority: 50, elements })`. Use `manifest.id` as `APP`.
+- The screen is 72×16 pixels. Describe each screen as a full list of elements and hand it to `display.show()` (`src/ui/display.ts`), which sends them with `POST /api/display/draw` (`application_name: APP, priority: 50`). Use `manifest.id` as `APP`.
 - Give every element a stable `id`. The device replaces elements with the same id, so only changed elements need to be sent.
-- Remove elements that disappear with `device.DisplayClear({ application_name: APP, element_ids: [...] })`.
+- Elements that disappear from the list are cleared once with `DELETE /api/display/draw` (`element_ids`); `display.show()` does this.
 - `priority` is 1–100. Keep it at 50 unless the app deliberately needs to take the screen from another one.
 - Colors are `#RRGGBBAA`.
 - `listen("input", handler)` delivers `ok`, `start` and `back` with a `press`, `release`, `short`, `long` or `repeat` action, and `encoder` with a direction and a `delta` of `1` or `-1`. It returns an unbind function.
 - **Use `short` as the default button action, not `press`.** `short` fires once, after a normal press and release; `press` fires immediately on key down and is followed by `short` on release, so treating `press` as a tap reacts before the gesture is complete and can double-fire. Use `long` and `repeat` for hold gestures, and `press`/`release` only when the down and up edges matter.
-- Settings are described in `src/appmeta/settings.json`. Read them with `loadValues()` from `@shared/settings` and fall back to the defaults in code when it returns `null`; persist with `saveValues()`. Do not put secrets in settings files.
+- Settings are described in `src/appmeta/settings.json`. The app reads them once at start with `appSettings()` from `@shared/api` (`GET /api/apps/settings?app_id=…`) and `parseSettings()` falls back to defaults for anything missing. Apps cannot write settings. Do not put secrets in settings files.
 
 ## Code rules
 
@@ -96,7 +105,7 @@ When in doubt, choose the cheaper option: a slower refresh, fewer requests, less
 - `localStorage` persists small values per app, but every `setItem` rewrites the whole store to flash. Keep values small and writes rare; use `@shared/settings` for user-visible settings.
 - `src/` is the app and the only folder the build scans. `shared/` holds app-level helpers imported as `@shared/*`. The entry point must stay named `main.ts` or `main.js`.
 - TypeScript is strict when the app is written in `.ts`; run `npm run typecheck`. The entry point may be plain JavaScript (`src/main.js`) instead.
-- Third-party packages must run in this runtime: no Node built-ins and no DOM. Prefer `@busy-app/busy-lib` and the existing `@shared/*` helpers over adding dependencies.
+- Third-party packages must run in this runtime: no Node built-ins and no DOM. Prefer the existing `@shared/*` helpers over adding dependencies.
 - Never edit `dist/`; it is generated by `npm run build`.
 - Report failures with `console.error` and a stable app prefix, and keep one failed request from stopping timers or input handling.
 - Put resources under `src/images`, `src/animations` and `src/sounds` in the formats the bar reads (`.png`/`.image`, `.anim`, `.snd`). Other formats are packaged into `resources/` and cannot be displayed by the bar.

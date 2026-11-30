@@ -100,7 +100,7 @@ function drawGums(b: Bitmap, pal: Palette, progress: number): void {
 
 /**
  * The brushing view. Quarters already brushed are clean, the active one is bright and loses its plaque as its time
- * runs, the ones still to come are dim with plaque. `teeth` is the baby-tooth state string for child profiles (lost
+ * runs, the ones still to come are dim with plaque; at the end, all of them shine. `teeth` is the baby-tooth state string for child profiles (lost
  * teeth are gaps, adult teeth stand taller), null for adults.
  */
 export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette): Bitmap {
@@ -115,7 +115,8 @@ export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pa
     const state = (teeth?.[t.index] ?? "p") as ToothState;
     if (state === "l") continue;
     const s = status(t.quarter);
-    const color = s === "clean" ? pal.toothClean : s === "active" ? pal.toothBright : pal.toothDim;
+    // Once done, every tooth shines.
+    const color = f.phase === "done" || s === "active" ? pal.toothBright : s === "clean" ? pal.toothClean : pal.toothDim;
     drawTooth(b, t, toothHeight(t, state), color);
   }
   for (const q of [0, 1, 2, 3] as Quarter[]) {

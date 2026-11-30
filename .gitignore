@@ -15,3 +15,7 @@ dist
 .idea
 .DS_Store
 *.sw?
+
+# Python
+__pycache__/
+.venv/

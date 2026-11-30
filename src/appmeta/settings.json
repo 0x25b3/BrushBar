@@ -1,0 +1,110 @@
+{
+  "format_version": 1,
+  "version": 1,
+  "fields": {
+    "profile_1": {
+      "type": "group",
+      "label": "Profile 1",
+      "description": "Leave the name empty to hide a profile.",
+      "fields": {
+        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "Me", "max_length": 10 },
+        "type": {
+          "type": "enum",
+          "label": "Type",
+          "description": "Child profiles get the baby-tooth tracker.",
+          "default": "adult",
+          "options": [
+            { "value": "adult", "label": "Adult" },
+            { "value": "child", "label": "Child" }
+          ]
+        },
+        "color": { "type": "color", "label": "Color", "default": "#3FA9F5" }
+      }
+    },
+    "profile_2": {
+      "type": "group",
+      "label": "Profile 2",
+      "description": "Leave the name empty to hide a profile.",
+      "fields": {
+        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "", "max_length": 10 },
+        "type": {
+          "type": "enum",
+          "label": "Type",
+          "description": "Child profiles get the baby-tooth tracker.",
+          "default": "child",
+          "options": [
+            { "value": "adult", "label": "Adult" },
+            { "value": "child", "label": "Child" }
+          ]
+        },
+        "color": { "type": "color", "label": "Color", "default": "#FF6FA8" }
+      }
+    },
+    "profile_3": {
+      "type": "group",
+      "label": "Profile 3",
+      "description": "Leave the name empty to hide a profile.",
+      "fields": {
+        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "", "max_length": 10 },
+        "type": {
+          "type": "enum",
+          "label": "Type",
+          "description": "Child profiles get the baby-tooth tracker.",
+          "default": "child",
+          "options": [
+            { "value": "adult", "label": "Adult" },
+            { "value": "child", "label": "Child" }
+          ]
+        },
+        "color": { "type": "color", "label": "Color", "default": "#7BD84A" }
+      }
+    },
+    "profile_4": {
+      "type": "group",
+      "label": "Profile 4",
+      "description": "Leave the name empty to hide a profile.",
+      "fields": {
+        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "", "max_length": 10 },
+        "type": {
+          "type": "enum",
+          "label": "Type",
+          "description": "Child profiles get the baby-tooth tracker.",
+          "default": "adult",
+          "options": [
+            { "value": "adult", "label": "Adult" },
+            { "value": "child", "label": "Child" }
+          ]
+        },
+        "color": { "type": "color", "label": "Color", "default": "#FFB020" }
+      }
+    },
+    "minutes": {
+      "type": "enum",
+      "label": "Brushing time",
+      "description": "Four quarters of the mouth, each a quarter of the time.",
+      "default": "2",
+      "options": [
+        { "value": "2", "label": "2 minutes" },
+        { "value": "3", "label": "3 minutes" }
+      ]
+    },
+    "streak_rule": {
+      "type": "enum",
+      "label": "A streak day needs",
+      "description": "Morning is before 14:00, evening from 14:00.",
+      "default": "2",
+      "options": [
+        { "value": "2", "label": "2 brushings (morning and evening)" },
+        { "value": "1", "label": "1 brushing" }
+      ]
+    },
+    "sound": { "type": "boolean", "label": "Sound", "description": "Quarter changes, the finish jingle and the tooth fairy.", "default": true },
+    "theme": {
+      "type": "enum",
+      "label": "Theme",
+      "description": "More themes are coming.",
+      "default": "classic",
+      "options": [{ "value": "classic", "label": "Classic" }]
+    }
+  }
+}

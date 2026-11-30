@@ -1,7 +1,7 @@
 /**
  * Themes: a palette, the animations (sparkles, celebration, tooth fairy, selection and wobble) and a sound set.
  * Version 1 ships "Classic"; "Monsters" and "Space" are planned and only need a new entry here plus their assets
- * under `src/animations/<id>/` and `src/sounds/<id>/`.
+ * as `src/animations/<id>-*.anim` and `src/sounds/<id>-*.snd` (busy-cli packs those folders flat).
  */
 
 import type { ThemeId } from "./settings.ts";
@@ -61,17 +61,17 @@ const CLASSIC: Theme = {
     wobbly: "#FF7A00",
   },
   anim: {
-    sparkle: "animations/classic/sparkle.anim",
-    celebrate: "animations/classic/celebrate.anim",
-    fairy: "animations/classic/fairy.anim",
-    select: "animations/classic/select.anim",
-    wobble: "animations/classic/wobble.anim",
+    sparkle: "animations/classic-sparkle.anim",
+    celebrate: "animations/classic-celebrate.anim",
+    fairy: "animations/classic-fairy.anim",
+    select: "animations/classic-select.anim",
+    wobble: "animations/classic-wobble.anim",
   },
   sounds: {
-    tick: "sounds/classic/tick.snd",
-    quarter: "sounds/classic/quarter.snd",
-    finish: "sounds/classic/finish.snd",
-    fairy: "sounds/classic/fairy.snd",
+    tick: "sounds/classic-tick.snd",
+    quarter: "sounds/classic-quarter.snd",
+    finish: "sounds/classic-finish.snd",
+    fairy: "sounds/classic-fairy.snd",
   },
 };
 
