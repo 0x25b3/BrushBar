@@ -63,7 +63,7 @@ test("a profile's theme: its own choice, else the settings page's", () => {
   assert.equal(profileTheme("classic", "pearly"), "pearly", "the removed Classic theme falls back");
   assert.equal(profileTheme(null, "piano"), "piano");
   assert.equal(profileTheme("disco", "gold"), "gold");
-  assert.equal(nextTheme("pearly", 1), "gold");
+  assert.equal(nextTheme("pearly", 1), "toys");
   const last = THEMES[THEMES.length - 1]!;
   assert.equal(nextTheme(last, 1), "pearly", "wraps forward");
   assert.equal(nextTheme("pearly", -1), last, "wraps backward");

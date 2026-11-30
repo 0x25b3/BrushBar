@@ -137,11 +137,11 @@ A theme (`src/lib/theme.ts`) is a palette, a tooth style, an optional background
 | Theme | Tooth style (`src/lib/toothStyles.ts`) | Background | Sounds |
 | --- | --- | --- | --- |
 | Pearly white (default) | rounded, shining | still: throat, uvula, tongue | glass |
-| Golden grills | gold lit from the right, diamonds | none | coins, "cha-ching" |
-| Pirate | uneven, chipped, decayed, a gold tooth, gaps (adult chart) | animated: night sea, a ship | ship's bell, squeezebox |
-| Piano | equal keys, black keys between | none | a chord per quarter (I-IV-V-I) |
-| Princess | rounded, pink-white, heart gems on the upper front teeth | animated: hearts floating up | music box, harp |
 | Toy blocks | wooden blocks, bevelled, a painted mark each | animated: a toy train on its track | xylophone, wood block |
+| Princess | rounded, pink-white, heart gems on the upper front teeth | animated: hearts floating up | music box, harp |
+| Pirate | uneven, chipped, decayed, a gold tooth, gaps (adult chart) | animated: night sea, a ship | ship's bell, squeezebox |
+| Golden grills | gold lit from the right, diamonds | none | coins, "cha-ching" |
+| Piano | equal keys, black keys between | none | a chord per quarter (I-IV-V-I) |
 | Flower garden | pastel petals, yellow centres at the gum | animated: a meadow swaying, a butterfly | birdsong, flute |
 | Christmas | snow-white, candy-cane canines, a garland of lights on the gum | animated: snow falling at night | sleigh bells, celesta |
 

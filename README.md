@@ -43,11 +43,11 @@ Open the BUSY Bar's web page, go to **Apps** and choose **BrushBar**:
 - **Sound**: chimes, jingle and the tooth fairy on or off.
 - **Theme**: the look and sound for profiles that have not picked their own with the wheel:
   - *Pearly white* (default): very white teeth in a mouth, throat and tongue behind them
-  - *Golden grills*: gold teeth with diamonds
-  - *Pirate*: ugly, ugly teeth and a ship sailing by
-  - *Piano*: teeth as keys, a chord per quarter
-  - *Princess*: pink teeth with heart gems and a music box
   - *Toy blocks*: wooden blocks, a toy train and a xylophone
+  - *Princess*: pink teeth with heart gems and a music box
+  - *Pirate*: ugly, ugly teeth and a ship sailing by
+  - *Golden grills*: gold teeth with diamonds
+  - *Piano*: teeth as keys, a chord per quarter
   - *Flower garden*: petal teeth, a meadow and birdsong
   - *Christmas*: candy-cane canines, falling snow and sleigh bells
 

@@ -191,24 +191,24 @@
           "label": "Pearly white (inside a mouth)"
         },
         {
-          "value": "gold",
-          "label": "Golden grills"
-        },
-        {
-          "value": "pirate",
-          "label": "Pirate (ugly teeth, ship ahoy)"
-        },
-        {
-          "value": "piano",
-          "label": "Piano (teeth as keys)"
+          "value": "toys",
+          "label": "Toy blocks (wooden blocks, a toy train)"
         },
         {
           "value": "princess",
           "label": "Princess (pink, hearts, music box)"
         },
         {
-          "value": "toys",
-          "label": "Toy blocks (wooden blocks, a toy train)"
+          "value": "pirate",
+          "label": "Pirate (ugly teeth, ship ahoy)"
+        },
+        {
+          "value": "gold",
+          "label": "Golden grills"
+        },
+        {
+          "value": "piano",
+          "label": "Piano (teeth as keys)"
         },
         {
           "value": "flowers",

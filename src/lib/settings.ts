@@ -20,17 +20,17 @@ export interface Profile {
   color: string;
 }
 
-export const THEMES = ["pearly", "gold", "pirate", "piano", "princess", "toys", "flowers", "christmas"] as const;
+export const THEMES = ["pearly", "toys", "princess", "pirate", "gold", "piano", "flowers", "christmas"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
 /** Short names, as the back display shows them. */
 export const THEME_NAMES: Record<ThemeId, string> = {
   pearly: "Pearly white",
-  gold: "Golden grills",
-  pirate: "Pirate",
-  piano: "Piano",
-  princess: "Princess",
   toys: "Toy blocks",
+  princess: "Princess",
+  pirate: "Pirate",
+  gold: "Golden grills",
+  piano: "Piano",
   flowers: "Flower garden",
   christmas: "Christmas",
 };
