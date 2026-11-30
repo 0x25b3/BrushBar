@@ -78,6 +78,30 @@ test("lost count: lost teeth and teeth whose adult tooth came in", () => {
 
 test("broken stored strings are repaired", () => {
   assert.equal(normalizeTeeth(undefined), ALL_PRESENT);
-  assert.equal(normalizeTeeth("pw"), "pw" + "p".repeat(18));
-  assert.equal(normalizeTeeth("zzzz" + "a".repeat(30)), "pppp" + "a".repeat(16));
+  assert.equal(normalizeTeeth("pw"), "pw" + "p".repeat(18) + "llll");
+  assert.equal(normalizeTeeth("zzzz" + "a".repeat(30)), "pppp" + "a".repeat(20));
+});
+
+test("six-year molars: not yet → coming in → in (dated) → not yet", () => {
+  const slot = 20; // tooth 16
+  let t = emptyTeeth();
+  assert.equal(stateAt(t, slot), "l");
+  t = cycle(t, slot, "2026-12-01");
+  assert.equal(stateAt(t, slot), "w");
+  assert.equal(t.lost["16"], undefined);
+  t = cycle(t, slot, "2026-12-03");
+  assert.equal(stateAt(t, slot), "a");
+  assert.equal(t.lost["16"], "2026-12-03", "the day it came in");
+  t = undo(t);
+  assert.equal(stateAt(t, slot), "w");
+  assert.equal(t.lost["16"], undefined);
+  t = cycle(cycle(t, slot, "2026-12-04"), slot, "2026-12-05");
+  assert.equal(stateAt(t, slot), "l");
+  assert.equal(t.lost["16"], undefined);
+});
+
+test("six-year molars are not counted as lost teeth", () => {
+  let t = emptyTeeth();
+  for (const slot of [20, 21, 22, 23]) t = cycle(cycle(t, slot, "d"), slot, "2026-12-03");
+  assert.equal(lostCount(t), 0);
 });

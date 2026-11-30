@@ -99,3 +99,27 @@ test("the wheel walks around the arch and visits every tooth once", () => {
   assert.deepEqual(order, [55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 75, 74, 73, 72, 71, 81, 82, 83, 84, 85]);
   assert.equal(new Set(order).size, 20);
 });
+
+test("mixed chart: baby teeth and six-year molars fill 72 columns", () => {
+  assert.equal(totalWidth("mixed"), WIDTH);
+  const c = chart("mixed");
+  assert.equal(c.teeth.length, 24);
+  const fdi = c.teeth.map((t) => t.fdi);
+  assert.deepEqual(fdi.slice(0, 12), [16, 55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 26]);
+  assert.deepEqual(fdi.slice(12), [46, 85, 84, 83, 82, 81, 71, 72, 73, 74, 75, 36]);
+  assert.equal(c.teeth[0]!.x, 0);
+  assert.equal(c.teeth[11]!.x + c.teeth[11]!.width, WIDTH);
+  assert.equal(byFdi(c, 16)!.kind, "six-year molar");
+  assert.equal(byFdi(c, 16)!.permanent, true);
+  assert.equal(byFdi(c, 16)!.quarter, 0);
+  assert.equal(byFdi(c, 36)!.quarter, 2);
+});
+
+test("mixed chart: every baby tooth keeps its slot from the baby chart; molars take 20–23", () => {
+  const baby = chart("baby");
+  const mixed = chart("mixed");
+  for (const t of baby.teeth) assert.equal(byFdi(mixed, t.fdi)!.slot, t.slot, `tooth ${t.fdi}`);
+  assert.deepEqual([16, 26, 36, 46].map((f) => byFdi(mixed, f)!.slot), [20, 21, 22, 23]);
+  assert.equal(new Set(mixed.teeth.map((t) => t.slot)).size, 24);
+  assert.equal(new Set(archOrder(mixed)).size, 24, "the wheel reaches the molars too");
+});

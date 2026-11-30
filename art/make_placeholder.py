@@ -157,9 +157,10 @@ SELECT = rgba("#3FB4FF")
 BABY_TOOTH = rgba("#B4B4AA")
 WOBBLY = rgba("#FF7A00")
 
-#: Baby tooth widths, and the heights any theme draws them at (5–6, 7 for an adult tooth in a piano key's slot).
-WIDTHS = [4, 5, 7, 8]
-SELECT_SIZES = [(w, h) for h in (5, 6, 7) for w in WIDTHS]
+#: Tooth widths in a child's chart (baby chart 4, 5, 7, 8; mixed chart 4, 6), and the heights any theme draws them
+#: at: 3 for a six-year molar coming in, 5–6, 7 for an adult tooth in a piano key's slot.
+WIDTHS = [4, 5, 6, 7, 8]
+SELECT_SIZES = [(w, h) for h in (3, 5, 6, 7) for w in WIDTHS]
 WOBBLE_SIZES = [(w, h) for h in (5, 6) for w in WIDTHS]
 
 

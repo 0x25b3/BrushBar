@@ -66,7 +66,7 @@ test("good fields are kept, broken ones start fresh", () => {
   assert.deepEqual(p.slots, [[20499, 1], [20500, 3]]);
   assert.equal(p.streak, 4);
   assert.equal(p.best, 4, "best is never below the current streak");
-  assert.equal(p.teeth, "pwla" + "p".repeat(16));
+  assert.equal(p.teeth, "pwla" + "p".repeat(16) + "llll", "an old 20-tooth string gets the six-year molars as not here yet");
   assert.deepEqual(p.lost, { "71": "2026-12-03" });
   assert.deepEqual(p.undo, { i: 3, t: "w", d: null });
 });

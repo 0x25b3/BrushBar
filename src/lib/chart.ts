@@ -26,7 +26,14 @@ export type Quarter = 0 | 1 | 2 | 3;
 export const QUARTERS: readonly Quarter[] = [0, 1, 2, 3];
 export const QUARTER_NAMES = ["Top left", "Top right", "Bottom right", "Bottom left"] as const;
 
-export type Dentition = "baby" | "adult";
+/**
+ * baby: the 20 baby teeth. adult: 28 permanent teeth, no wisdom teeth. mixed: a child's mouth around age 6–12, the
+ * 20 baby teeth (a little narrower) plus the four six-year molars that grow in behind them.
+ */
+export type Dentition = "baby" | "adult" | "mixed";
+
+/** The six-year molars, in the order of their slots after the 20 baby teeth (slots 20–23). */
+export const SIX_YEAR_MOLARS = [16, 26, 36, 46] as const;
 export type Jaw = "upper" | "lower";
 
 export interface Tooth {
@@ -34,6 +41,13 @@ export interface Tooth {
   fdi: number;
   /** Index in the chart's `teeth` list: upper row left to right, then lower row left to right. */
   index: number;
+  /**
+   * Where the tooth's state lives in a child's tooth string: the baby chart's index for baby teeth (0–19), 20–23 for
+   * the six-year molars. The same tooth has the same slot in the baby and the mixed chart.
+   */
+  slot: number;
+  /** A permanent tooth in a child's chart: a six-year molar. */
+  permanent: boolean;
   jaw: Jaw;
   quarter: Quarter;
   /** Position counted from the midline, 1 = central incisor. */
@@ -64,6 +78,8 @@ interface Spec {
   margin: number;
   /** FDI quadrant digits for top-left, top-right, bottom-right and bottom-left on screen. */
   quadrants: readonly [number, number, number, number];
+  /** Positions from here on are permanent teeth, numbered in the permanent quadrants 1–4 (the mixed chart). */
+  permanentFrom?: number;
 }
 
 const GAP = 1;
@@ -78,6 +94,14 @@ const SPECS: Record<Dentition, Spec> = {
     shortFrom: 4,
     margin: 2,
     quadrants: [5, 6, 7, 8],
+  },
+  mixed: {
+    widths: [4, 4, 4, 6, 6, 6],
+    kinds: ["central incisor", "lateral incisor", "canine", "first molar", "second molar", "six-year molar"],
+    shortFrom: 4,
+    margin: 0,
+    quadrants: [5, 6, 7, 8],
+    permanentFrom: 6,
   },
   adult: {
     widths: [4, 3, 4, 4, 4, 5, 5],
@@ -108,9 +132,13 @@ function buildRow(spec: Spec, jaw: Jaw, startIndex: number): Tooth[] {
   const make = (quarter: Quarter, position: number): Tooth => {
     const width = spec.widths[position - 1]!;
     const molar = position >= spec.shortFrom;
+    const permanent = spec.permanentFrom !== undefined && position >= spec.permanentFrom;
+    const index = startIndex + teeth.length;
     const tooth: Tooth = {
-      fdi: spec.quadrants[quarter] * 10 + position,
-      index: startIndex + teeth.length,
+      fdi: (permanent ? quarter + 1 : spec.quadrants[quarter]) * 10 + position,
+      index,
+      slot: index,
+      permanent,
       jaw,
       quarter,
       position,
@@ -138,14 +166,22 @@ function buildRow(spec: Spec, jaw: Jaw, startIndex: number): Tooth[] {
 
 const cache: Partial<Record<Dentition, Chart>> = {};
 
-/** The chart layout for baby (20 teeth) or adult (28 teeth, no wisdom teeth) dentition. */
+/** The chart layout: baby (20 teeth), mixed (24: baby teeth and six-year molars) or adult (28, no wisdom teeth). */
 export function chart(dentition: Dentition): Chart {
   const hit = cache[dentition];
   if (hit) return hit;
   const spec = SPECS[dentition];
   const upper = buildRow(spec, "upper", 0);
   const lower = buildRow(spec, "lower", upper.length);
-  const built: Chart = { dentition, teeth: [...upper, ...lower] };
+  const teeth = [...upper, ...lower];
+  if (dentition === "mixed") {
+    // Slots follow the baby chart, so a child's stored teeth mean the same in both; the molars come after.
+    const babySlot = new Map(chart("baby").teeth.map((t) => [t.fdi, t.slot]));
+    for (const t of teeth) {
+      t.slot = t.permanent ? 20 + SIX_YEAR_MOLARS.indexOf(t.fdi as (typeof SIX_YEAR_MOLARS)[number]) : babySlot.get(t.fdi)!;
+    }
+  }
+  const built: Chart = { dentition, teeth };
   cache[dentition] = built;
   return built;
 }

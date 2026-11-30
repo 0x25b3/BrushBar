@@ -37,7 +37,7 @@ test("every asset a theme names is in the package", () => {
 
 test("every theme's tracker names outline and wobble sections its animations have", () => {
   const sections = (file: string) => new Set([...readFileSync(src(file)).toString("latin1").matchAll(/(sel|wob)_\d+x\d+/g)].map((m) => m[0]));
-  const baby = chart("baby");
+  const baby = chart("mixed");
   for (const t of allThemes()) {
     const sel = sections(t.anim.select);
     const wob = sections(t.anim.wobble);
@@ -50,7 +50,7 @@ test("every theme's tracker names outline and wobble sections its animations hav
 
 test("every theme: the incremental chart matches a full redraw, within 32 colors", () => {
   for (const t of allThemes()) {
-    for (const [dentition, teeth] of [["adult", null], ["baby", "ppwpplpppppppappppwp"]] as const) {
+    for (const [dentition, teeth] of [["adult", null], ["baby", "ppwpplpppppppappppwp"], ["mixed", "ppwpplpppppppappppwplwal"]] as const) {
       const c = chart(dentition);
       const live = brushChart(c, teeth, t.palette, t.style);
       const s = startSession(120_000, 0);

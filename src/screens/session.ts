@@ -64,7 +64,7 @@ function warmKey(ctx: Context): string {
 
 function warmUp(ctx: Context): Warm {
   const p = currentProfile(ctx);
-  const layout = chart(p.kind === "child" ? "baby" : "adult");
+  const layout = chart(p.kind === "child" ? "mixed" : "adult");
   const teeth = p.kind === "child" ? ctx.store.get(p.slot).teeth : null;
   const plaque = sessionPlaque(layout, teeth, ctx.theme.style);
   const live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style, plaque);
@@ -82,7 +82,7 @@ export function prepareSession(ctx: Context): void {
 
 export function session(ctx: Context): Screen {
   const profile = currentProfile(ctx);
-  const layout = chart(profile.kind === "child" ? "baby" : "adult");
+  const layout = chart(profile.kind === "child" ? "mixed" : "adult");
   const teeth = profile.kind === "child" ? ctx.store.get(profile.slot).teeth : null;
   const totalMs = ctx.settings.minutes * 60_000;
 

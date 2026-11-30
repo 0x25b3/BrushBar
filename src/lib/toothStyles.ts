@@ -49,7 +49,18 @@ export interface ToothStyle {
   solid?(colors: StyleColors): string[];
 }
 
+/** A six-year molar that is coming in shows this many rows above the gum. */
+export const COMING_IN_HEIGHT = 3;
+
+/** Rows of a six-year molar: none until it comes in, a few while it does, its full height once in. */
+function molarBox(t: Tooth, state: ToothState, full: number): ToothBox | null {
+  if (state === "l") return null;
+  const h = state === "w" ? COMING_IN_HEIGHT : full;
+  return { top: toothTop(t, h), h };
+}
+
 function standardBox(t: Tooth, state: ToothState): ToothBox | null {
+  if (t.permanent) return molarBox(t, state, t.height);
   if (state === "l") return null;
   const h = state === "a" ? t.height + 1 : t.height;
   return { top: toothTop(t, h), h };
@@ -166,6 +177,7 @@ const KEY_DEPTH = 4;
 
 const piano: ToothStyle = {
   box(t, state) {
+    if (t.permanent) return molarBox(t, state, 6);
     if (state === "l") return null;
     // Keys are all the same length.
     const h = state === "a" ? 7 : 6;

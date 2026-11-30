@@ -25,7 +25,12 @@ export interface PlaquePixel {
   dark: boolean;
 }
 
-const stateOf = (teeth: string | null, t: Tooth) => (teeth?.[t.index] ?? "p") as ToothState;
+/** A tooth's state in a child's tooth string, by its slot; adults have none (every tooth present). */
+const stateOf = (teeth: string | null, t: Tooth): ToothState => {
+  if (teeth === null) return "p";
+  const c = teeth[t.slot];
+  return c === "p" || c === "w" || c === "l" || c === "a" ? c : t.permanent ? "l" : "p";
+};
 
 /**
  * The plaque of one quarter, in the order it disappears. Each tooth gets about one plaque pixel per five of its
@@ -216,22 +221,24 @@ export function drawTrackerChart(c: Chart, teeth: string, pal: Palette, styleId:
   drawGums(b, pal, 0);
   for (const t of c.teeth) {
     const state = stateOf(teeth, t);
-    if (state === "w") continue;
+    // A wobbly baby tooth is the wobble animation's to draw; a six-year molar coming in is drawn here, short.
+    if (state === "w" && !t.permanent) continue;
     const box = style.box(t, state, c.dentition);
     if (!box) continue;
-    style.paint(b, t, box, state === "a" ? pal.adultTooth : pal.babyTooth, "active", pal);
+    style.paint(b, t, box, state === "a" || t.permanent ? pal.adultTooth : pal.babyTooth, "active", pal);
   }
   style.overlay?.(b, c, pal);
   return b;
 }
 
 function boxFor(t: Tooth, state: ToothState, styleId: StyleId): ToothBox {
-  return STYLES[styleId].box(t, state, "baby") ?? STYLES.pearly.box(t, "p", "baby")!;
+  // A missing tooth is outlined at its full size: a six-year molar as if in, a baby tooth as if present.
+  return STYLES[styleId].box(t, state, "mixed") ?? STYLES[styleId].box(t, t.permanent ? "a" : "p", "mixed")!;
 }
 
 /** Where to place a tooth's selection outline (10×9 animation canvas, outline in its top-left corner). */
 export function outlineAt(t: Tooth, state: ToothState, styleId: StyleId = "pearly"): { x: number; y: number; section: string } {
-  const box = boxFor(t, state === "l" || state === "w" ? "p" : state, styleId);
+  const box = boxFor(t, t.permanent ? state : state === "l" || state === "w" ? "p" : state, styleId);
   return { x: t.x - 1, y: box.top - 1, section: `sel_${t.width}x${box.h}` };
 }
 

@@ -165,3 +165,18 @@ test("the incremental chart reports when nothing changed", () => {
   assert.equal(live.update(f), true);
   assert.equal(live.update(f), false);
 });
+
+test("six-year molars: a gap until they come in, short while coming in, full once in", () => {
+  const c = chart("mixed");
+  const m16 = byFdi(c, 16)!;
+  const m36 = byFdi(c, 36)!;
+  const teeth = "p".repeat(20) + "lwal"; // 16 not yet, 26 coming in, 36 in, 46 not yet
+  const b = drawTrackerChart(c, teeth, pal);
+  for (let y = 1; y <= 5; y++) assert.equal(b.get(m16.x + 2, y), "none", "16 not here yet");
+  const m26 = byFdi(c, 26)!;
+  assert.notEqual(b.get(m26.x + 2, 1), "none", "26 coming in, at the gum");
+  assert.equal(b.get(m26.x + 2, 4), "none", "but only a few rows");
+  assert.notEqual(b.get(m36.x + 2, 10), "none", "36 in, full height");
+  assert.match(outlineAt(m16, "l").section, /^sel_6x5$/, "outline at full size while not here yet");
+  assert.match(outlineAt(m26, "w").section, /^sel_6x3$/);
+});

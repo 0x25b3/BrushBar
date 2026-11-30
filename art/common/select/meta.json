@@ -3,64 +3,104 @@
   "color_mode": "argb8888",
   "sections": [
     {
-      "name": "sel_4x5",
+      "name": "sel_4x3",
       "start": 0,
       "end": 24
     },
     {
-      "name": "sel_5x5",
+      "name": "sel_5x3",
       "start": 25,
       "end": 49
     },
     {
-      "name": "sel_7x5",
+      "name": "sel_6x3",
       "start": 50,
       "end": 74
     },
     {
-      "name": "sel_8x5",
+      "name": "sel_7x3",
       "start": 75,
       "end": 99
     },
     {
-      "name": "sel_4x6",
+      "name": "sel_8x3",
       "start": 100,
       "end": 124
     },
     {
-      "name": "sel_5x6",
+      "name": "sel_4x5",
       "start": 125,
       "end": 149
     },
     {
-      "name": "sel_7x6",
+      "name": "sel_5x5",
       "start": 150,
       "end": 174
     },
     {
-      "name": "sel_8x6",
+      "name": "sel_6x5",
       "start": 175,
       "end": 199
     },
     {
-      "name": "sel_4x7",
+      "name": "sel_7x5",
       "start": 200,
       "end": 224
     },
     {
-      "name": "sel_5x7",
+      "name": "sel_8x5",
       "start": 225,
       "end": 249
     },
     {
-      "name": "sel_7x7",
+      "name": "sel_4x6",
       "start": 250,
       "end": 274
     },
     {
-      "name": "sel_8x7",
+      "name": "sel_5x6",
       "start": 275,
       "end": 299
+    },
+    {
+      "name": "sel_6x6",
+      "start": 300,
+      "end": 324
+    },
+    {
+      "name": "sel_7x6",
+      "start": 325,
+      "end": 349
+    },
+    {
+      "name": "sel_8x6",
+      "start": 350,
+      "end": 374
+    },
+    {
+      "name": "sel_4x7",
+      "start": 375,
+      "end": 399
+    },
+    {
+      "name": "sel_5x7",
+      "start": 400,
+      "end": 424
+    },
+    {
+      "name": "sel_6x7",
+      "start": 425,
+      "end": 449
+    },
+    {
+      "name": "sel_7x7",
+      "start": 450,
+      "end": 474
+    },
+    {
+      "name": "sel_8x7",
+      "start": 475,
+      "end": 499
     }
   ]
 }

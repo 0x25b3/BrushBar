@@ -10,7 +10,7 @@
 
 import { isThemeId, type ThemeId } from "./settings.ts";
 import { emptyStreak, HISTORY_DAYS, type StreakState } from "./streak.ts";
-import { emptyTeeth, isToothState, normalizeTeeth, type TeethState, type Undo } from "./teeth.ts";
+import { CHILD_SLOTS, emptyTeeth, isToothState, normalizeTeeth, type TeethState, type Undo } from "./teeth.ts";
 
 export const STORAGE_KEY = "brushbar";
 export const DATA_VERSION = 1;
@@ -47,7 +47,7 @@ function parseSlots(v: unknown): [number, number][] {
 }
 
 function parseUndo(v: unknown): Undo | null {
-  if (!isRecord(v) || !isInt(v.i) || v.i < 0 || v.i >= 20 || typeof v.t !== "string" || !isToothState(v.t)) return null;
+  if (!isRecord(v) || !isInt(v.i) || v.i < 0 || v.i >= CHILD_SLOTS || typeof v.t !== "string" || !isToothState(v.t)) return null;
   return { i: v.i, t: v.t, d: isDate(v.d) ? v.d : null };
 }
 
@@ -61,7 +61,7 @@ export function parseProfile(v: unknown): ProfileData {
   if (isInt(v.best) && v.best >= 0) p.best = Math.max(v.best, p.streak);
   p.teeth = normalizeTeeth(v.teeth);
   if (isRecord(v.lost)) {
-    for (const [fdi, date] of Object.entries(v.lost)) if (/^[5-8][1-5]$/.test(fdi) && isDate(date)) p.lost[fdi] = date;
+    for (const [fdi, date] of Object.entries(v.lost)) if (/^([5-8][1-5]|[1-4]6)$/.test(fdi) && isDate(date)) p.lost[fdi] = date;
   }
   p.undo = parseUndo(v.undo);
   p.theme = isThemeId(v.theme) ? v.theme : null;
