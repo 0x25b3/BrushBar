@@ -161,6 +161,9 @@ checks that every asset a theme names exists and that every theme draws correctl
 - Settings are read with `GET /api/apps/settings?app_id=…`; the template's `loadValues()` read a global the
   firmware does not provide.
 - `DELETE /api/audio/play` answers 410 when nothing is playing; that is not an error here.
+- Stop the app before installing a new build on a real bar (`npm run app:stop && npm run app:install`). Installing
+  over the running app sometimes failed with "did not install" and left a half-copied `/ext/user_assets/<id>/`
+  (only `animations/`) behind, which made every later install fail until it was removed.
 - The local UTC offset comes from `GET /api/time`, falling back to `Date#getTimezoneOffset()`.
 
 ## Releasing
