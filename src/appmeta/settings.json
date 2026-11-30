@@ -7,7 +7,7 @@
       "label": "Profile 1",
       "description": "Leave the name empty to hide a profile.",
       "fields": {
-        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "Me", "max_length": 10 },
+        "name": { "type": "string", "label": "Name", "description": "Up to 10 letters.", "default": "Brusher", "max_length": 10 },
         "type": {
           "type": "enum",
           "label": "Type",

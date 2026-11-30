@@ -43,7 +43,7 @@ export function picker(ctx: Context): Screen {
     const elements: Element[] = [
       { id: "avatar", type: "xpmbitmap", data: avatarXpm(p.color), x: 2, y: 2 },
       { id: "name", type: "text", text: p.name, font: "small", color: WHITE, x: 17, y: -1 },
-      { id: "streak", type: "text", text: streak > 0 ? days(streak) : "Brush!", font: "small", color: streak > 0 ? p.color : GRAY, x: 17, y: 7 },
+      { id: "streak", type: "text", text: days(streak), font: "small", color: streak > 0 ? p.color : GRAY, x: 17, y: 7 },
       { id: "play", type: "xpmbitmap", data: PLAY_XPM, x: many ? 64 : 67, y: 6 },
     ];
     if (many) {
