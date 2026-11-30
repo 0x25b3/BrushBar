@@ -36,10 +36,12 @@ With BUSY Bar Emulator: `busy-emulator dev . --once`, `busy-emulator screenshot`
 src/
   main.ts            entry point: settings, store, screen switching, one input listener, clean exit
   lib/               pure logic, unit-tested, no device calls
-    chart.ts         baby (20) and adult (28) tooth layouts on 72x16, FDI numbers, quarters, arch order
+    chart.ts         tooth layouts on 72x16: adult (28), baby (20) and mixed (a child's 24: the baby teeth and the
+                     six-year molars); FDI numbers, quarters, arch order, stable state slots
     session.ts       count-in and four quarters over timestamps; pause and resume
     streak.ts        morning/evening slots (14:00), streak rules, seven days of history
-    teeth.ts         present → wobbly → lost (dated) → adult tooth in, with one-step undo
+    teeth.ts         present → wobbly → lost (dated) → adult tooth in; six-year molars not yet → coming in →
+                     in (dated); one-step undo
     store.ts         the localStorage data: validation and debounced writes
     settings.ts      settings values → profiles and options, with safe defaults
     dates.ts         local days and hours from a UTC offset
@@ -86,12 +88,15 @@ the firmware plays, and JavaScript sends what changes:
 
 ```json
 { "v": 1, "p": { "2": { "slots": [[20788, 3]], "streak": 4, "streakDay": 20788, "best": 9,
-  "teeth": "ppwpplpppppppppppppp", "lost": { "61": "2026-12-03" }, "undo": { "i": 5, "t": "w", "d": null } } } }
+  "teeth": "ppwpplppppppppppppppawll", "lost": { "61": "2026-12-03" }, "undo": { "i": 5, "t": "w", "d": null } } } }
 ```
 
 `slots` are `[local day number, mask]` pairs for the last seven days (1 = morning, 2 = evening). `teeth` has one
-character per baby tooth in chart order (upper 55…51 61…65, lower 85…81 71…75). Every `setItem` rewrites the store to
-flash, so writes wait for 3 s of quiet; a finished session and quitting write at once.
+character per slot: the 20 baby teeth in baby-chart order (upper 55…51 61…65, lower 85…81 71…75), then the
+six-year molars 16, 26, 36, 46. Child profiles draw the mixed chart, whose teeth find their state by `Tooth.slot`, so
+a 20-character string from before the molars still reads correctly (the molars as not here yet). `theme` is the
+theme the profile chose with the wheel. Every `setItem` rewrites the store to flash, so writes wait for 3 s of quiet;
+a finished session, leaving the tracker and quitting write at once.
 
 ## Art pipeline
 
