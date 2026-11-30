@@ -20,7 +20,7 @@ export interface Profile {
   color: string;
 }
 
-export const THEMES = ["pearly", "gold", "pirate", "piano", "princess"] as const;
+export const THEMES = ["pearly", "gold", "pirate", "piano", "princess", "toys", "flowers", "christmas"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
 /** Short names, as the back display shows them. */
@@ -30,6 +30,9 @@ export const THEME_NAMES: Record<ThemeId, string> = {
   pirate: "Pirate",
   piano: "Piano",
   princess: "Princess",
+  toys: "Toy blocks",
+  flowers: "Flower garden",
+  christmas: "Christmas",
 };
 
 /** The theme for profiles that have not chosen one, when the settings page names none. */

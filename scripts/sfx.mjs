@@ -282,7 +282,147 @@ const PRINCESS = {
   },
 };
 
-const THEMES = { pearly: PEARLY, gold: GOLD, pirate: PIRATE, piano: PIANO, princess: PRINCESS };
+/** A xylophone bar: wood, with the overtones at 4 and 10 times the note dying quickly. */
+const xylophone = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.28], [3.98, 0.35, 0.07], [9.8, 0.12, 0.025]]);
+
+const TOYS = {
+  tick() {
+    const out = buffer(0.12);
+    knock(out, 0, 1, 101);
+    return out;
+  },
+  quarter() {
+    const out = buffer(0.8);
+    xylophone(out, 0, NOTE("G5"), 0.8, 0.9);
+    xylophone(out, 0.12, NOTE("C6"), 0.68, 1);
+    return out;
+  },
+  /** A run up the xylophone and a wood block to end it. */
+  finish() {
+    const out = buffer(1.8);
+    ["C5", "E5", "G5", "C6", "E6", "G6", "C7"].forEach((n, i) => xylophone(out, i * 0.09, NOTE(n), 1.0, 0.75));
+    ["C6", "E6", "G6"].forEach((n) => xylophone(out, 0.75, NOTE(n), 1.05, 0.5));
+    knock(out, 0.75, 0.8, 102);
+    return out;
+  },
+  /** A toy rattle, then a squeak. */
+  fairy() {
+    const out = buffer(0.9);
+    for (let i = 0; i < 6; i++) knock(out, i * 0.06, 0.7, 103 + i);
+    sweep(out, 0.4, 1800, 3200, 0.25, 0.6);
+    return out;
+  },
+};
+
+/** A bird's chirp: a quick rising sweep, flickering. */
+function chirp(out, at, f0, f1, len, gain) {
+  const from = Math.round(at * RATE);
+  const n = Math.round(len * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const p = i / n;
+    phase += (2 * Math.PI * (f0 + (f1 - f0) * Math.sin((Math.PI / 2) * p))) / RATE;
+    const flicker = 0.6 + 0.4 * Math.sin(2 * Math.PI * 60 * (i / RATE));
+    out[from + i] += gain * Math.sin(Math.PI * p) * flicker * Math.sin(phase);
+  }
+}
+
+/** A flute: a pure tone with a little breath and vibrato. */
+function flute(out, at, f, len, gain, seed = 7) {
+  const rand = rng(seed);
+  const from = Math.round(at * RATE);
+  const n = Math.round(len * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const t = i / RATE;
+    phase += (2 * Math.PI * f * (1 + 0.004 * Math.sin(2 * Math.PI * 5 * t))) / RATE;
+    const env = Math.min(1, t / 0.04) * Math.min(1, (len - t) / 0.08);
+    out[from + i] += gain * env * (Math.sin(phase) + 0.15 * Math.sin(2 * phase) + 0.05 * (rand() * 2 - 1));
+  }
+}
+
+const FLOWERS = {
+  tick() {
+    const out = buffer(0.1);
+    chirp(out, 0, 3200, 4200, 0.07, 1);
+    return out;
+  },
+  /** A robin: two chirps. */
+  quarter() {
+    const out = buffer(0.6);
+    chirp(out, 0, 2600, 3800, 0.12, 0.9);
+    chirp(out, 0.18, 3000, 4400, 0.16, 1);
+    return out;
+  },
+  /** A little flute tune and a bird answering. */
+  finish() {
+    const out = buffer(2.2);
+    [["G5", 0.2], ["A5", 0.2], ["B5", 0.2], ["D6", 0.3], ["B5", 0.2], ["G6", 0.6]].reduce((at, [n, len]) => {
+      flute(out, at, NOTE(n), len + 0.03, 0.7);
+      return at + len;
+    }, 0);
+    for (let i = 0; i < 5; i++) chirp(out, 1.6 + i * 0.09, 3400, 4600, 0.06, 0.5);
+    return out;
+  },
+  /** A flute glissando upwards. */
+  fairy() {
+    const out = buffer(0.9);
+    ["C6", "D6", "E6", "G6", "A6", "C7"].forEach((n, i) => flute(out, i * 0.07, NOTE(n), 0.3, 0.55, 20 + i));
+    return out;
+  },
+};
+
+/** Sleigh bells: a shake of small, bright bells. */
+function sleighBells(out, at, len, gain, seed) {
+  const rand = rng(seed);
+  for (let i = 0; i < len * 40; i++) metal(out, at + i / 40 + rand() * 0.01, 4200 + rand() * 2200, 0.12, gain * (0.5 + rand() * 0.5));
+}
+
+/** A celesta: a bell-like keyboard, soft and high. */
+const celesta = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.6], [2, 0.3, 0.25], [4, 0.1, 0.1]]);
+
+const CHRISTMAS = {
+  tick() {
+    const out = buffer(0.15);
+    sleighBells(out, 0, 0.06, 0.6, 111);
+    return out;
+  },
+  quarter() {
+    const out = buffer(0.9);
+    sleighBells(out, 0, 0.3, 0.45, 112);
+    celesta(out, 0.05, NOTE("G6"), 0.85, 0.8);
+    return out;
+  },
+  /** The opening of Jingle Bells (James Lord Pierpont, 1857, public domain) on the celesta, with sleigh bells. */
+  finish() {
+    const out = buffer(2.6);
+    const tune = [["E6", 0.16], ["E6", 0.16], ["E6", 0.32], ["E6", 0.16], ["E6", 0.16], ["E6", 0.32], ["E6", 0.16], ["G6", 0.16], ["C6", 0.24], ["D6", 0.08], ["E6", 0.6]];
+    let at = 0;
+    for (const [n, len] of tune) {
+      celesta(out, at, NOTE(n), Math.min(1.2, 2.6 - at), 0.75);
+      at += len;
+    }
+    sleighBells(out, 0, 2.4, 0.18, 113);
+    return out;
+  },
+  /** A celesta run up. */
+  fairy() {
+    const out = buffer(1.1);
+    ["C6", "E6", "G6", "C7", "E7", "G7", "C8"].forEach((n, i) => celesta(out, i * 0.06, NOTE(n), 0.9, 0.5));
+    return out;
+  },
+};
+
+const THEMES = {
+  pearly: PEARLY,
+  gold: GOLD,
+  pirate: PIRATE,
+  piano: PIANO,
+  princess: PRINCESS,
+  toys: TOYS,
+  flowers: FLOWERS,
+  christmas: CHRISTMAS,
+};
 
 // ---------------------------------------------------------------------------------------------- WAV overrides
 

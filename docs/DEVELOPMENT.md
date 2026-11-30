@@ -107,6 +107,9 @@ replace them, keeping the canvas size and section names:
 | wobble | 10x8 | `wob_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–6 (loop) |
 | sea (Pirate) | 72x16 | `sail` (loop): the background |
 | hearts (Princess) | 72x16 | `float` (loop): the background |
+| train (Toy blocks) | 72x16 | `chug` (loop): the background |
+| meadow (Flower garden) | 72x16 | `sway` (loop): the background |
+| snow (Christmas) | 72x16 | `fall` (loop): the background |
 
 Still backgrounds are PNGs in `art/<theme>/images/` (Pearly's `mouth.png`, 72x16).
 
@@ -138,6 +141,9 @@ A theme (`src/lib/theme.ts`) is a palette, a tooth style, an optional background
 | Pirate | uneven, chipped, decayed, a gold tooth, gaps (adult chart) | animated: night sea, a ship | ship's bell, squeezebox |
 | Piano | equal keys, black keys between | none | a chord per quarter (I-IV-V-I) |
 | Princess | rounded, pink-white, heart gems on the upper front teeth | animated: hearts floating up | music box, harp |
+| Toy blocks | wooden blocks, bevelled, a painted mark each | animated: a toy train on its track | xylophone, wood block |
+| Flower garden | pastel petals, yellow centres at the gum | animated: a meadow swaying, a butterfly | birdsong, flute |
+| Christmas | snow-white, candy-cane canines, a garland of lights on the gum | animated: snow falling at night | sleigh bells, celesta |
 
 The chart's transparent pixels (the mouth gap, the gaps between teeth) show the background, which sits under the chart
 at z 0. A tooth style decides each tooth's box and pixels and can draw over the row (the piano's black keys); plaque
@@ -148,7 +154,7 @@ checks that every asset a theme names exists and that every theme draws correctl
 ## Notes on the platform
 
 - The app talks to the bar through `shared/api.ts` rather than busy-lib's client: loading that client took about a
-  fifth of the default 128 KiB heap. With it gone, a whole session with theme switches and the tracker peak at about 93 KiB.
+  fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 101–106 KiB depending on the theme (eight themes' code is loaded at start; each theme adds about 3 KiB). Keep that in mind before adding more: raising `heap_size_kib` is the next step if a theme pushes the peak much higher.
 - The time left on the back screen was checked against a wall clock on a real bar: it stays within a second.
 - `docs/media/demo.gif` (front display) and `docs/media/brushbar-post.mp4` (1080x1920) were recorded with
   `busy-emulator record`.

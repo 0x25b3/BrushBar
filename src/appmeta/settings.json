@@ -205,6 +205,18 @@
         {
           "value": "princess",
           "label": "Princess (pink, hearts, music box)"
+        },
+        {
+          "value": "toys",
+          "label": "Toy blocks (wooden blocks, a toy train)"
+        },
+        {
+          "value": "flowers",
+          "label": "Flower garden (petals, a meadow, birdsong)"
+        },
+        {
+          "value": "christmas",
+          "label": "Christmas (candy canes, snow, sleigh bells)"
         }
       ]
     }

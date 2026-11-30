@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { displayName, GUEST, nextTheme, parseColor, parseSettings, profileTheme } from "../src/lib/settings.ts";
+import { displayName, GUEST, nextTheme, parseColor, parseSettings, profileTheme, THEMES } from "../src/lib/settings.ts";
 
 test("no settings at all: one guest profile and the defaults", () => {
   for (const raw of [null, undefined, {}, "nonsense", []]) {
@@ -64,6 +64,7 @@ test("a profile's theme: its own choice, else the settings page's", () => {
   assert.equal(profileTheme(null, "piano"), "piano");
   assert.equal(profileTheme("disco", "gold"), "gold");
   assert.equal(nextTheme("pearly", 1), "gold");
-  assert.equal(nextTheme("princess", 1), "pearly", "wraps forward");
-  assert.equal(nextTheme("pearly", -1), "princess", "wraps backward");
+  const last = THEMES[THEMES.length - 1]!;
+  assert.equal(nextTheme(last, 1), "pearly", "wraps forward");
+  assert.equal(nextTheme("pearly", -1), last, "wraps backward");
 });

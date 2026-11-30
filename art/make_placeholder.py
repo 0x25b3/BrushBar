@@ -538,6 +538,208 @@ def princess() -> None:
     save_animation("princess", "hearts", frames, [("float", 0, count - 1)])
 
 
+# Toy blocks: bouncing balls, tumbling blocks, a toy train.
+
+TOY_COLORS = [rgba("#E8483C"), rgba("#3C8CE8"), rgba("#F4C430"), rgba("#4CB860")]
+
+
+def ball(c: Canvas, x: int, y: int, color: Color) -> None:
+    c.rect(x, y, 2, 2, color)
+    c.set(x + 1, y, lighten_c(color))
+
+
+def lighten_c(color: Color, t: float = 0.5) -> Color:
+    return (round(color[0] + (255 - color[0]) * t), round(color[1] + (255 - color[1]) * t), round(color[2] + (255 - color[2]) * t), color[3])
+
+
+def block(c: Canvas, x: int, y: int, color: Color) -> None:
+    c.rect(x, y, 3, 3, color)
+    c.set(x + 1, y + 1, rgba("#FFFFFF"))
+    c.set(x + 2, y, lighten_c(color))
+
+
+def toys() -> None:
+    # Balls hop across the quarter: each bounces along a parabola, in a seamless 50-frame loop.
+    frames = []
+    hops = [(3, 0, 0), (12, 12, 1), (21, 25, 2), (29, 37, 3)]
+    for f in range(50):
+        c = Canvas(36, 8)
+        for x0, start, color in hops:
+            t = ((f - start) % 50) / 25
+            if t < 1:
+                y = round(5 - 4.5 * (1 - (2 * t - 1) ** 2))
+                ball(c, x0 + round(t * 5), y, TOY_COLORS[color])
+        frames.append(c)
+    save_animation("toys", "sparkle", frames, [("sparkle", 0, 49)])
+    burst = fountain(18, 72, lambda c, x, y, kind, t, left: block(c, x - 1, y - 1, fade(TOY_COLORS[kind], left)), spread=2.4)
+    life = [1, 2, 3, 3, 2, 1]
+    glow = glints_loop(72, 16, 9, 73, lambda c, x, y, a: star8(c, x, y, min(2, life[a]) if a < len(life) else 0, rgba("#FFFFFF"), TOY_COLORS[(x + y) % 4], TOY_COLORS[(x + y + 1) % 4]), rows=[2, 3, 4, 11, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("toys", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#E4C894"), rgba("#E8483C"))
+    save_animation("toys", "wobble", frames, sections)
+
+    # A playroom at night, star wallpaper, and a toy train with three cars chugging along its track.
+    count = 240
+    rand = random.Random(74)
+    stars = [(rand.randrange(72), rand.randrange(0, 7)) for _ in range(12)]
+    frames = []
+    for f in range(count):
+        c = Canvas(72, 16)
+        c.rect(0, 0, 72, 16, rgba("#22385E"))
+        c.rect(0, 10, 72, 6, rgba("#3A2A1C"))
+        for x, y in stars:
+            c.set(x, y, rgba("#F4D060"))
+        # The track: a rail with sleepers.
+        c.rect(0, 9, 72, 1, rgba("#8A6A48"))
+        for x in range(0, 72, 4):
+            c.set((x + f // 6) % 72, 10, rgba("#6A4A30"))
+        sx = -46 + round(f * 118 / count)
+        bob = (f // 3) % 2
+        # Engine: red body, black chimney, yellow cab window.
+        c.rect(sx + 36, 5, 9, 3, rgba("#E8483C"))
+        c.rect(sx + 41, 3, 4, 2, rgba("#C8382C"))
+        c.set(sx + 42, 3, rgba("#F4D060"))
+        c.rect(sx + 37, 3 - bob, 2, 2, rgba("#202020"))
+        # Smoke puffs drifting back.
+        for k in range(3):
+            age = (f + k * 8) % 24
+            c.set(sx + 37 - age // 4, 1 - age // 12, fade(rgba("#E8E8E8"), 1 - age / 24))
+        # Cars: blue, yellow, green, each with a block on it.
+        for i, color in enumerate((TOY_COLORS[1], TOY_COLORS[2], TOY_COLORS[3])):
+            cx = sx + 25 - i * 12
+            c.rect(cx, 6, 10, 2, color)
+            c.rect(cx + 3, 4, 3, 2, TOY_COLORS[(i + 2) % 4])
+            c.rect(cx + 10, 7, 2, 1, rgba("#404040"))
+        for x in range(sx, sx + 45, 3):
+            c.set(x + 1, 8, rgba("#202020"))
+        frames.append(c)
+    save_animation("toys", "train", frames, [("chug", 0, count - 1)])
+
+
+# Flower garden: petals, blossoms, a meadow with a butterfly.
+
+PETAL_COLORS = [rgba("#FFFFFF"), rgba("#FF8FC0"), rgba("#FFE060"), rgba("#C8A8FF"), rgba("#FF6A5A")]
+
+
+def blossom(c: Canvas, x: int, y: int, petal: Color, centre: Color = rgba("#F4C020")) -> None:
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        c.set(x + dx, y + dy, petal)
+    c.set(x, y, centre)
+
+
+def flowers() -> None:
+    def drift(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < 20:
+            px = x + round(math.sin(age / 3) * 1.5)
+            c.set(px, y - 1 + age // 7, fade(PETAL_COLORS[(x + y) % 5], 1 - age / 22))
+            if age % 6 < 3:
+                c.set(px + 2, y - 2 + age // 7, fade(rgba("#FFF080"), 1 - age / 22))
+
+    sparkle = glints_loop(36, 8, 10, 81, drift, rows=[1, 2, 3])
+    save_animation("flowers", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    burst = fountain(22, 82, lambda c, x, y, kind, t, left: blossom(c, x, y, fade(PETAL_COLORS[kind + 1], left), fade(rgba("#F4C020"), left)), spread=2.6)
+    glow = glints_loop(72, 16, 8, 83, lambda c, x, y, a: blossom(c, x, y, PETAL_COLORS[(x // 3) % 5]) if a < 18 else None, rows=[2, 3, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("flowers", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#F4F4EA"), rgba("#FF6FB0"))
+    save_animation("flowers", "wobble", frames, sections)
+
+    # The meadow: blue sky, grass, flowers swaying on their stems, a butterfly crossing; a seamless 5 s loop.
+    count = 120
+    rand = random.Random(84)
+    plants = [(x, rand.randrange(5, 10), rand.randrange(5), rand.random() * 6.28) for x in range(1, 72, 4)]
+    frames = []
+    for f in range(count):
+        c = Canvas(72, 16)
+        for y in range(16):
+            c.rect(0, y, 72, 1, rgba("#2E64A8") if y < 4 else rgba("#4A84C0") if y < 8 else rgba("#2E7A2A"))
+        for x in range(72):
+            if (x * 7) % 5 == 0:
+                c.set(x, 8 + (x % 3), rgba("#4AA03A"))
+        for x, top, color, phase in plants:
+            sway = round(math.sin(phase + f * 2 * math.pi / 60))
+            for y in range(top + 1, 16):
+                c.set(x + (sway if y < top + 3 else 0), y, rgba("#3A9A30"))
+            blossom(c, x + sway, top, PETAL_COLORS[color])
+        # A butterfly crossing high up, flapping.
+        bx = -4 + round(f * 80 / count)
+        by = 2 + round(math.sin(f / 6))
+        wing = rgba("#FF9A30") if (f // 3) % 2 else rgba("#FFC070")
+        c.set(bx, by, rgba("#302010"))
+        c.set(bx - 1, by - (f // 3) % 2, wing)
+        c.set(bx + 1, by - (f // 3) % 2, wing)
+        frames.append(c)
+    save_animation("flowers", "meadow", frames, [("sway", 0, count - 1)])
+
+
+# Christmas: snowflakes, stars, ornaments, falling snow.
+
+SNOW = rgba("#FFFFFF")
+ICE = rgba("#BFE4FF")
+ORNAMENTS = [rgba("#FF3030"), rgba("#30D050"), rgba("#FFC830"), rgba("#3090FF")]
+
+
+def snowflake(c: Canvas, x: int, y: int, size: int) -> None:
+    """size 1 a dot, 2 a plus, 3 a plus with diagonal tips."""
+    if size <= 0:
+        return
+    c.set(x, y, SNOW)
+    if size >= 2:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c.set(x + dx, y + dy, ICE)
+    if size >= 3:
+        for dx, dy in ((2, 2), (-2, -2), (2, -2), (-2, 2)):
+            c.set(x + dx, y + dy, fade(ICE, 0.7))
+
+
+def christmas() -> None:
+    life = [1, 2, 3, 3, 3, 2, 1]
+
+    def flake(c: Canvas, x: int, y: int, age: int) -> None:
+        if (x + y) % 4 == 0:
+            if age < len(life):
+                star8(c, x, y, min(2, life[age]), rgba("#FFFFFF"), rgba("#FFE14F"), rgba("#F4B828"))
+        elif age < len(life):
+            snowflake(c, x, y, life[age])
+
+    sparkle = glints_loop(36, 8, 9, 91, flake, rows=[2, 3, 4, 5])
+    save_animation("christmas", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+
+    def thrown(c: Canvas, x: int, y: int, kind: int, t: int, left: float) -> None:
+        if kind == 0:
+            snowflake(c, x, y, 2 if left > 0.5 else 1)
+        else:
+            c.rect(x, y, 2, 2, fade(ORNAMENTS[kind], left))
+            c.set(x + 1, y, fade(SNOW, left))
+
+    burst = fountain(26, 92, thrown, spread=2.6)
+    glow = glints_loop(72, 16, 10, 93, lambda c, x, y, a: star8(c, x, y, min(2, life[a]) if a < len(life) else 0, rgba("#FFFFFF"), ORNAMENTS[(x + y) % 4], rgba("#FFE14F")), rows=[2, 3, 4, 11, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("christmas", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#EEF4FA"), rgba("#E02828"))
+    save_animation("christmas", "wobble", frames, sections)
+
+    # Night, snow falling gently and drifting, snow lying at the bottom; a seamless 6 s loop.
+    count, period = 150, 30
+    rand = random.Random(94)
+    flakes = [(rand.randrange(72), rand.randrange(period), rand.random() < 0.25, rand.random() * 6.28) for _ in range(34)]
+    frames = []
+    for f in range(count):
+        c = Canvas(72, 16)
+        for y in range(16):
+            c.rect(0, y, 72, 1, rgba("#0A1430") if y < 6 else rgba("#122050") if y < 12 else rgba("#C8D8F0"))
+        for x0, y0, big, phase in flakes:
+            y = (y0 + f // 5) % period - 8
+            x = (x0 + round(math.sin(phase + f * 2 * math.pi / 75))) % 72
+            if big:
+                snowflake(c, x, y, 2)
+            else:
+                c.set(x, y, SNOW)
+        frames.append(c)
+    save_animation("christmas", "snow", frames, [("fall", 0, count - 1)])
+
+
 def main() -> None:
     save_animation("common", "fairy", fairy_frames(), [("fairy", 0, 39)])
     frames, sections = select_frames()
@@ -547,6 +749,9 @@ def main() -> None:
     pirate()
     piano()
     princess()
+    toys()
+    flowers()
+    christmas()
     icons()
 
 

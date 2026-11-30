@@ -1,0 +1,11 @@
+{
+  "fps": 25,
+  "color_mode": "argb8888",
+  "sections": [
+    {
+      "name": "fall",
+      "start": 0,
+      "end": 149
+    }
+  ]
+}

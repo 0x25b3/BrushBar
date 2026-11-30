@@ -4,6 +4,9 @@
  *
  *   pearly   rounded, shining white teeth
  *   princess rounded, pink-white teeth, a heart gem on each upper front tooth
+ *   toys     wooden blocks with a bevelled edge and a coloured letter mark
+ *   flowers  pastel petals with a yellow centre at the gum
+ *   xmas     snow-white teeth, candy-cane canines, a garland of lights along the upper gum
  *   gold     gold grills lit from the right, a diamond in each upper lateral incisor
  *   pirate   ugly teeth: uneven shades, chipped and crooked tips, decay, a gold tooth, gaps (adult chart)
  *   piano    every tooth a key of the same length, black keys between them
@@ -14,7 +17,7 @@ import { toothTop, type Chart, type Dentition, type Tooth } from "./chart.ts";
 import { rng } from "./random.ts";
 import type { ToothState } from "./teeth.ts";
 
-export const STYLE_IDS = ["pearly", "gold", "pirate", "piano", "princess"] as const;
+export const STYLE_IDS = ["pearly", "gold", "pirate", "piano", "princess", "toys", "flowers", "xmas"] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 
 /** How a tooth looks right now: brushed, being brushed, or still to brush. */
@@ -27,7 +30,10 @@ export interface ToothBox {
 
 /** Colors a style needs besides the tooth colors. */
 export interface StyleColors {
-  /** pirate: decay; piano: black keys; gold: diamond; pearly: shine; princess: the heart gem. */
+  /**
+   * pirate: decay; piano: black keys; gold: diamond; pearly: shine; princess: the heart gem; toys: wood grain;
+   * flowers: the yellow centre; xmas: candy-cane red.
+   */
   detail: string;
   /** pirate: the gold tooth. */
   accent: string;
@@ -190,4 +196,88 @@ const piano: ToothStyle = {
   solid: (colors) => [colors.detail, lighten(colors.detail, 0.3)],
 };
 
-export const STYLES: Record<StyleId, ToothStyle> = { pearly, gold, pirate, piano, princess };
+/** Mixes two #RRGGBB colors: `t` 0 is `a`, 1 is `b`. */
+function mix(a: string, b: string, t: number): string {
+  const ch = (i: number) => {
+    const v = Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t);
+    return (v < 16 ? "0" : "") + v.toString(16).toUpperCase();
+  };
+  return `#${ch(1)}${ch(3)}${ch(5)}`;
+}
+
+/** The colours of the letters painted on toy blocks, one per block in turn. */
+const BLOCK_MARKS = ["#E8483C", "#3C8CE8", "#F4C430", "#4CB860"];
+
+const toys: ToothStyle = {
+  box: standardBox,
+  paint(b, t, box, color, look, colors) {
+    // A wooden block: bevelled with a darker edge and a lit top-right corner, a line of grain, a coloured mark.
+    b.rect(t.x, box.top, t.width, box.h, color);
+    b.rect(t.x, box.top, 1, box.h, shade(color, 0.72));
+    b.rect(t.x, box.top + box.h - 1, t.width, 1, shade(color, 0.72));
+    b.rect(t.x + t.width - 1, box.top, 1, box.h - 1, lighten(color, 0.35));
+    if (t.width >= 5) b.rect(t.x + 1, box.top + 1, t.width - 3, 1, look === "dim" ? shade(colors.detail, 0.6) : colors.detail);
+    const mark = BLOCK_MARKS[t.index % BLOCK_MARKS.length]!;
+    const ink = look === "dim" ? shade(mark, 0.5) : mark;
+    const cx = t.x + Math.floor((t.width - 1) / 2);
+    const cy = box.top + Math.floor(box.h / 2);
+    // A plus on wide blocks, a dot on narrow ones: a letter's worth of paint.
+    b.set(cx, cy, ink);
+    if (t.width >= 5) {
+      b.set(cx - 1, cy, ink);
+      b.set(cx + 1, cy, ink);
+      b.set(cx, cy - 1, ink);
+      b.set(cx, cy + 1, ink);
+    } else {
+      b.set(cx, cy - 1, ink);
+    }
+  },
+};
+
+/** Pastel petal tints, one per tooth in turn. */
+const PETALS = ["#FFFFFF", "#FFC8DC", "#FFF2A0", "#D8C8FF"];
+
+const flowers: ToothStyle = {
+  box: standardBox,
+  paint(b, t, box, color, look, colors) {
+    const petal = mix(color, PETALS[t.index % PETALS.length]!, look === "dim" ? 0.25 : 0.45);
+    b.rect(t.x, box.top, t.width, box.h, petal);
+    // Rounded at both ends, like a petal.
+    for (const y of [box.top, box.top + box.h - 1]) {
+      b.set(t.x, y, "none");
+      b.set(t.x + t.width - 1, y, "none");
+    }
+    // The flower's centre sits at the gum.
+    const gum = t.jaw === "upper" ? box.top + 1 : box.top + box.h - 2;
+    const cx = t.x + Math.floor((t.width - 1) / 2);
+    const centre = look === "dim" ? shade(colors.detail, 0.6) : colors.detail;
+    b.set(cx, gum, centre);
+    if (t.width >= 5) b.set(cx + 1, gum, shade(centre, 0.8));
+  },
+  solid: (colors) => [colors.detail, shade(colors.detail, 0.8), shade(colors.detail, 0.6), shade(colors.detail, 0.48)],
+};
+
+/** The garland's bulbs along the upper gum, in turn. */
+const BULBS = ["#FF3030", "#30D050", "#FFC830", "#3090FF"];
+
+const xmas: ToothStyle = {
+  box: standardBox,
+  paint(b, t, box, color, look, colors) {
+    pearly.paint(b, t, box, color, look, { ...colors, detail: "#FFFFFF" });
+    if (t.kind !== "canine") return;
+    // Candy-cane canines: red stripes running diagonally.
+    const red = look === "dim" ? shade(colors.detail, 0.55) : colors.detail;
+    for (let y = box.top; y < box.top + box.h; y++) {
+      for (let x = t.x; x < t.x + t.width; x++) {
+        if ((x + y) % 3 === 0 && b.get(x, y) !== "none") b.set(x, y, red);
+      }
+    }
+  },
+  overlay(b) {
+    // A garland of lights on the upper gum: a bulb every third pixel.
+    for (let x = 1; x < 72; x += 3) b.set(x, 0, BULBS[Math.floor(x / 3) % BULBS.length]!);
+  },
+  solid: (colors) => [colors.detail, shade(colors.detail, 0.55)],
+};
+
+export const STYLES: Record<StyleId, ToothStyle> = { pearly, gold, pirate, piano, princess, toys, flowers, xmas };
