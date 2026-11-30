@@ -37,6 +37,11 @@ def scale(c: Color, f: float) -> Color:
     return (min(255, round(c[0] * f)), min(255, round(c[1] * f)), min(255, round(c[2] * f)), c[3])
 
 
+def fade(c: Color, f: float) -> Color:
+    """Fades a color out through transparency, so it never darkens what lies beneath (white teeth)."""
+    return (c[0], c[1], c[2], max(0, min(255, round(c[3] * f))))
+
+
 class Canvas:
     def __init__(self, w: int, h: int):
         self.w, self.h = w, h
@@ -137,16 +142,16 @@ def celebrate_frames() -> tuple[list[Canvas], list[tuple[str, int, int]]]:
         if f < 6:
             r = 2 + f * 3
             for a in range(0, 360, 8):
-                c.set(round(36 + math.cos(math.radians(a)) * r * 1.6), round(8 + math.sin(math.radians(a)) * r * 0.5), scale(GLINT_ARM, 1 - f / 7))
+                c.set(round(36 + math.cos(math.radians(a)) * r * 1.6), round(8 + math.sin(math.radians(a)) * r * 0.5), fade(GLINT_ARM, 1 - f / 7))
         for vx, vy, color, delay in pieces:
             t = f - delay
             if t < 0:
                 continue
             x = 36 + vx * t
             y = 8 + vy * t + 0.06 * t * t
-            fade = 1.0 if f < 30 else max(0.0, (40 - f) / 10)
-            if fade > 0:
-                c.set(round(x), round(y), scale(color, fade))
+            left = 1.0 if f < 30 else max(0.0, (40 - f) / 10)
+            if left > 0:
+                c.set(round(x), round(y), fade(color, left))
         frames.append(c)
     burst_end = len(frames) - 1
     # Glow: glints over the whole chart, seamless over 50 frames.
@@ -189,14 +194,14 @@ def fairy_frames() -> list[Canvas]:
         for tx, ty, born in trail:
             age = f - born
             if 0 < age < 8:
-                c.set(tx + rand.choice((-1, 0, 0, 1)), ty + age // 3, scale(FAIRY_STAR, 1 - age / 9))
+                c.set(tx + rand.choice((-1, 0, 0, 1)), ty + age // 3, fade(FAIRY_STAR, 1 - age / 9))
         if f >= 22:
             age = f - 22
             r = min(age, 6)
-            fade = 1 - max(0, age - 10) / 8
-            if fade > 0:
+            left = 1 - max(0, age - 10) / 8
+            if left > 0:
                 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
-                    c.set(12 + dx * r, 8 + dy * r // 2, scale(FAIRY_STAR, fade))
+                    c.set(12 + dx * r, 8 + dy * r // 2, fade(FAIRY_STAR, left))
                 glint(c, 12, 8, 3 if age < 8 else 2)
         frames.append(c)
     return frames

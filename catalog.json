@@ -1,0 +1,18 @@
+{
+  "category": "clocks",
+  "short_description": "Two-minute toothbrush timer for the whole family, with streaks and a baby-tooth tracker.",
+  "description": "@README.md",
+  "changelog": "First release: a brushing timer with a chart of the mouth, four profiles with streaks, and a baby-tooth tracker for children.",
+  "screenshots": [
+    "screenshots/front-1.png",
+    "screenshots/front-4.png",
+    "screenshots/front-3.png",
+    "screenshots/front-5.png"
+  ],
+  "back_screenshots": [
+    "screenshots/back-1.png",
+    "screenshots/back-2.png",
+    "screenshots/back-3.png",
+    "screenshots/back-4.png"
+  ]
+}

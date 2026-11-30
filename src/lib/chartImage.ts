@@ -98,38 +98,99 @@ function drawGums(b: Bitmap, pal: Palette, progress: number): void {
   b.rect(0, LOWER_GUM_Y, filled, 1, pal.progress);
 }
 
+type QuarterLook = "clean" | "active" | "dim";
+
+function look(f: BrushFrame, q: Quarter): QuarterLook {
+  if (f.phase === "done" || (f.phase === "brushing" && q < f.quarter)) return "clean";
+  if (f.phase === "brushing" && q === f.quarter) return "active";
+  return "dim";
+}
+
+/** The chart of a running session, kept between frames so each second only touches the pixels that change. */
+export interface BrushChart {
+  readonly bitmap: Bitmap;
+  /** Brings the bitmap to this frame. Returns whether any pixel changed. */
+  update(f: BrushFrame): boolean;
+}
+
 /**
  * The brushing view. Quarters already brushed are clean, the active one is bright and loses its plaque as its time
- * runs, the ones still to come are dim with plaque; at the end, all of them shine. `teeth` is the baby-tooth state string for child profiles (lost
- * teeth are gaps, adult teeth stand taller), null for adults.
+ * runs, the ones still to come are dim with plaque; at the end, all of them shine. `teeth` is the baby-tooth state
+ * string for child profiles (lost teeth are gaps, adult teeth stand taller), null for adults.
+ *
+ * A full redraw happens only when the quarter or phase changes. In between, plaque pixels that are brushed away get
+ * the tooth back from a saved copy of the plain teeth, and the progress row is redrawn when it grows.
  */
-export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette): Bitmap {
+export function brushChart(c: Chart, teeth: string | null, pal: Palette): BrushChart {
   const b = new Bitmap(WIDTH, HEIGHT);
-  drawGums(b, pal, f.progress);
-  const status = (q: Quarter): "clean" | "active" | "dim" => {
-    if (f.phase === "done" || (f.phase === "brushing" && q < f.quarter)) return "clean";
-    if (f.phase === "brushing" && q === f.quarter) return "active";
-    return "dim";
-  };
-  for (const t of c.teeth) {
-    const state = (teeth?.[t.index] ?? "p") as ToothState;
-    if (state === "l") continue;
-    const s = status(t.quarter);
-    // Once done, every tooth shines.
-    const color = f.phase === "done" || s === "active" ? pal.toothBright : s === "clean" ? pal.toothClean : pal.toothDim;
-    drawTooth(b, t, toothHeight(t, state), color);
-  }
-  for (const q of [0, 1, 2, 3] as Quarter[]) {
-    const s = status(q);
-    if (s === "clean") continue;
-    const plaque = plaqueFor(c, q, teeth);
-    const gone = s === "active" ? Math.floor(f.quarterProgress * plaque.length) : 0;
-    for (let i = gone; i < plaque.length; i++) {
-      const p = plaque[i]!;
-      b.set(p.x, p.y, p.dark ? pal.plaqueDark : pal.plaque);
+  const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) => plaqueFor(c, q, teeth));
+  const light = b.color(pal.plaque);
+  const dark = b.color(pal.plaqueDark);
+  /** The teeth without plaque, for restoring brushed pixels. */
+  let plain = new Uint8Array(0);
+  let drawn: { key: string; gone: number; filled: number } | null = null;
+
+  const filledOf = (f: BrushFrame) => Math.round(Math.max(0, Math.min(1, f.progress)) * WIDTH);
+  const goneOf = (f: BrushFrame) => (f.phase === "brushing" ? Math.floor(f.quarterProgress * plaque[f.quarter]!.length) : 0);
+
+  function full(f: BrushFrame): void {
+    b.rect(0, 0, WIDTH, HEIGHT, "none");
+    drawGums(b, pal, f.progress);
+    for (const t of c.teeth) {
+      const state = (teeth?.[t.index] ?? "p") as ToothState;
+      if (state === "l") continue;
+      const l = look(f, t.quarter);
+      const color = f.phase === "done" || l === "active" ? pal.toothBright : l === "clean" ? pal.toothClean : pal.toothDim;
+      drawTooth(b, t, toothHeight(t, state), color);
+    }
+    plain = b.pixels.slice();
+    for (const q of [0, 1, 2, 3] as Quarter[]) {
+      const l = look(f, q);
+      if (l === "clean") continue;
+      const list = plaque[q]!;
+      for (let i = l === "active" ? goneOf(f) : 0; i < list.length; i++) {
+        const p = list[i]!;
+        b.put(p.x, p.y, p.dark ? dark : light);
+      }
     }
   }
-  return b;
+
+  return {
+    bitmap: b,
+    update(f) {
+      const key = f.phase === "brushing" ? `q${f.quarter}` : f.phase;
+      const gone = goneOf(f);
+      const filled = filledOf(f);
+      if (!drawn || drawn.key !== key || gone < drawn.gone) {
+        full(f);
+        drawn = { key, gone, filled };
+        return true;
+      }
+      let changed = false;
+      if (gone > drawn.gone) {
+        const list = plaque[f.quarter]!;
+        for (let i = drawn.gone; i < gone; i++) {
+          const p = list[i]!;
+          b.put(p.x, p.y, plain[p.y * WIDTH + p.x]!);
+        }
+        changed = true;
+      }
+      if (filled !== drawn.filled) {
+        b.rect(0, LOWER_GUM_Y, WIDTH, 1, pal.gum);
+        b.rect(0, LOWER_GUM_Y, filled, 1, pal.progress);
+        changed = true;
+      }
+      drawn = { key, gone, filled };
+      return changed;
+    },
+  };
+}
+
+/** One frame of the brushing view, drawn from scratch. */
+export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette): Bitmap {
+  const chartView = brushChart(c, teeth, pal);
+  chartView.update(f);
+  return chartView.bitmap;
 }
 
 /**

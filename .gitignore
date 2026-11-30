@@ -19,3 +19,10 @@ dist
 # Python
 __pycache__/
 .venv/
+
+# Kept out of the public repository by BUSY Bar Emulator
+.busy/
+submission/
+._*
+Thumbs.db
+desktop.ini

@@ -22,6 +22,18 @@ function days(n: number): string {
 /** A small "press Start" triangle, 3×5. */
 const PLAY_XPM = ["! XPM2", "3 5 2 1", ". c none", "a c #2FD67A", "a..", "aa.", "aaa", "aa.", "a.."].join("\n");
 
+/** Avatars by color, drawn once: the bar's JavaScript is slow, and the wheel redraws the picker on every click. */
+const avatars = new Map<string, string>();
+
+function avatarXpm(color: string): string {
+  let xpm = avatars.get(color);
+  if (xpm === undefined) {
+    xpm = avatar(color).toXpm();
+    avatars.set(color, xpm);
+  }
+  return xpm;
+}
+
 export function picker(ctx: Context): Screen {
   function front(): Element[] {
     const p = currentProfile(ctx);
@@ -29,7 +41,7 @@ export function picker(ctx: Context): Screen {
     const streak = currentStreak(data, ctx.now(), ctx.offset());
     const many = ctx.settings.profiles.length > 1;
     const elements: Element[] = [
-      { id: "avatar", type: "xpmbitmap", data: avatar(p.color).toXpm(), x: 2, y: 2 },
+      { id: "avatar", type: "xpmbitmap", data: avatarXpm(p.color), x: 2, y: 2 },
       { id: "name", type: "text", text: p.name, font: "small", color: WHITE, x: 17, y: -1 },
       { id: "streak", type: "text", text: streak > 0 ? days(streak) : "Brush!", font: "small", color: streak > 0 ? p.color : GRAY, x: 17, y: 7 },
       { id: "play", type: "xpmbitmap", data: PLAY_XPM, x: many ? 64 : 67, y: 6 },

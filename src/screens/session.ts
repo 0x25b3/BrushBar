@@ -10,7 +10,7 @@
  */
 
 import { chart, QUARTER_NAMES, type Quarter } from "../lib/chart.ts";
-import { drawBrushChart } from "../lib/chartImage.ts";
+import { brushChart, type BrushChart } from "../lib/chartImage.ts";
 import { slotAt, MORNING } from "../lib/dates.ts";
 import { nextChangeIn, startSession, togglePause, view, type Session, type SessionView } from "../lib/session.ts";
 import { counts, credit, currentStreak } from "../lib/streak.ts";
@@ -47,6 +47,9 @@ export function session(ctx: Context): Screen {
   const totalMs = ctx.settings.minutes * 60_000;
 
   let s: Session = startSession(totalMs, ctx.now());
+  /** The chart, updated pixel by pixel; its XPM text is rebuilt only when a pixel changed. */
+  let live: BrushChart = brushChart(layout, teeth, ctx.theme.palette);
+  let xpm = "";
   let last: SessionView | null = null;
   let result: Result | null = null;
   let glowing = false;
@@ -62,8 +65,8 @@ export function session(ctx: Context): Screen {
   }
 
   function front(v: SessionView): Element[] {
-    const bmp = drawBrushChart(layout, teeth, v, ctx.theme.palette);
-    const elements: Element[] = [{ id: "chart", type: "xpmbitmap", data: bmp.toXpm(), x: 0, y: 0, z_index: 0 }];
+    if (live.update(v) || !xpm) xpm = live.bitmap.toXpm();
+    const elements: Element[] = [{ id: "chart", type: "xpmbitmap", data: xpm, x: 0, y: 0, z_index: 0 }];
     if (v.phase === "countin") {
       elements.push({ id: "ci_box", type: "rectangle", x: 27, y: 0, width: 18, height: 16, border_width: 0, fill: "solid", fill_colors: ["#000000E0"], z_index: 1 });
       elements.push({ id: "ci", type: "text", text: String(v.countIn), font: "extra_large", color: "#FFFFFFFF", x: 36, y: 8, align: "center", z_index: 2 });
@@ -157,6 +160,8 @@ export function session(ctx: Context): Screen {
   function restart(): void {
     clearTimers();
     s = startSession(totalMs, ctx.now());
+    live = brushChart(layout, teeth, ctx.theme.palette);
+    xpm = "";
     last = null;
     result = null;
     glowing = false;

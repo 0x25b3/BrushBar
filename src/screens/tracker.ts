@@ -32,11 +32,16 @@ export function tracker(ctx: Context): Screen {
   let fairyAt: number | null = null;
   let fairyTimer: ReturnType<typeof setTimeout> | undefined;
   let note = "";
+  /** The chart's XPM text and the tooth states it shows: rebuilt only when a tooth changes, not when the wheel turns. */
+  let chartXpm = "";
+  let chartTeeth = "";
 
   function front(): Element[] {
-    const elements: Element[] = [
-      { id: "tchart", type: "xpmbitmap", data: drawTrackerChart(layout, teeth.teeth, ctx.theme.palette).toXpm(), x: 0, y: 0, z_index: 0 },
-    ];
+    if (chartTeeth !== teeth.teeth) {
+      chartXpm = drawTrackerChart(layout, teeth.teeth, ctx.theme.palette).toXpm();
+      chartTeeth = teeth.teeth;
+    }
+    const elements: Element[] = [{ id: "tchart", type: "xpmbitmap", data: chartXpm, x: 0, y: 0, z_index: 0 }];
     for (const t of layout.teeth) {
       if (stateAt(teeth, t.index) !== "w") continue;
       const w = wobbleAt(t);

@@ -1,5 +1,7 @@
 # BrushBar: development
 
+![BrushBar on the front display: profile, count-in, brushing quarter by quarter, celebration](media/demo.gif)
+
 BrushBar is a JavaScript app for the BUSY Bar, written in TypeScript and built with
 [busy-cli](https://www.npmjs.com/package/@busy-app/cli). It runs in the bar's JerryScript runtime, not in Node or a
 browser. The project started from `npm create @busy-app/app`; `AGENTS.md` holds the platform rules.
@@ -62,8 +64,10 @@ test/                unit tests
 The bar redraws the front screen from JavaScript only a few times a second, so motion lives in `.anim` files that
 the firmware plays, and JavaScript sends what changes:
 
-- **The chart** is one `xpmbitmap` element built in code (`chartImage.ts`). During a session it is rebuilt once a
-  second, when plaque goes or the progress bar grows; unchanged elements are never resent.
+- **The chart** is one `xpmbitmap` element built in code (`chartImage.ts`). During a session it is kept between
+  seconds: only the plaque pixels brushed away and the progress row change, and only changed rows are re-encoded. A
+  full redraw happens at the five quarter and phase changes. On the bar that keeps a second's work to about 30 ms
+  instead of about 430 ms for a redraw from scratch; unchanged elements are never resent.
 - **Sparkles** over the quarter being brushed, the **celebration**, the **tooth fairy**, the **selection outline**
   and the **wobbling teeth** are `.anim` sections placed over the chart. One sparkle section serves all four
   quarters; outline and wobble have a section per tooth size.
@@ -124,6 +128,9 @@ Space are planned: add art under `art/<id>/`, sounds under `sounds/<id>/`, an en
 
 - The app talks to the bar through `shared/api.ts` rather than busy-lib's client: loading that client took about a
   fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 74 KiB.
+- The time left on the back screen was checked against a wall clock on a real bar: it stays within a second.
+- `docs/media/demo.gif` (front display) and `docs/media/brushbar-post.mp4` (1080x1920) were recorded with
+  `busy-emulator record`.
 - Settings are read with `GET /api/apps/settings?app_id=…`; the template's `loadValues()` read a global the
   firmware does not provide.
 - `DELETE /api/audio/play` answers 410 when nothing is playing; that is not an error here.

@@ -55,4 +55,4 @@ BrushBar needs no network, no account and no computer. Streaks and teeth are sav
 
 ## For developers
 
-Building, testing, the art and sound pipelines and the code layout are described in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). BrushBar is open source under the MIT license.
+Building, testing, the art and sound pipelines and the code layout are described in docs/DEVELOPMENT.md in the source repository. BrushBar is open source under the MIT license.

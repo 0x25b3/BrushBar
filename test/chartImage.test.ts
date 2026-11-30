@@ -2,10 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Bitmap, shade } from "../src/lib/bitmap.ts";
 import { byFdi, chart } from "../src/lib/chart.ts";
-import { drawBrushChart, drawTrackerChart, outlineAt, plaqueFor, wobbleAt } from "../src/lib/chartImage.ts";
+import { brushChart, drawBrushChart, drawTrackerChart, outlineAt, plaqueFor, wobbleAt } from "../src/lib/chartImage.ts";
+import { COUNT_IN_MS, startSession, view } from "../src/lib/session.ts";
 import { theme } from "../src/lib/theme.ts";
 
 const pal = theme("classic").palette;
+
+test("XPM2 rows are re-encoded after a change", () => {
+  const b = new Bitmap(2, 1);
+  assert.equal(b.toXpm().split("\n").pop(), "..");
+  b.set(1, 0, "#FFFFFF");
+  assert.equal(b.toXpm().split("\n").pop(), ".a");
+});
 
 test("XPM2 output: signature, header, palette, one row per line", () => {
   const b = new Bitmap(3, 2);
@@ -129,4 +137,31 @@ test("selection and wobble placement name an existing section size", () => {
     assert.match(wobbleAt(t).section, /^wob_\d+x\d+$/);
   }
   assert.deepEqual([...sizes].sort(), ["sel_4x6", "sel_4x7", "sel_5x6", "sel_5x7", "sel_7x5", "sel_7x6", "sel_8x5", "sel_8x6"]);
+});
+
+const pixels = (b: Bitmap) => {
+  const out: string[] = [];
+  for (let y = 0; y < b.height; y++) for (let x = 0; x < b.width; x++) out.push(b.get(x, y));
+  return out;
+};
+
+test("the incremental chart matches a full redraw at every second of a session", () => {
+  for (const [dentition, teeth] of [["adult", null], ["baby", "ppwpplpppppppappppwp"]] as const) {
+    const c = chart(dentition);
+    const live = brushChart(c, teeth, pal);
+    const s = startSession(120_000, 0);
+    for (let ms = 0; ms <= COUNT_IN_MS + 121_000; ms += 1000) {
+      const v = view(s, ms);
+      live.update(v);
+      // Same colors at every pixel; the palette order may differ, since the live chart met its colors earlier.
+      assert.deepEqual(pixels(live.bitmap), pixels(drawBrushChart(c, teeth, v, pal)), `${dentition} at ${ms} ms`);
+    }
+  }
+});
+
+test("the incremental chart reports when nothing changed", () => {
+  const live = brushChart(chart("adult"), null, pal);
+  const f = { phase: "brushing" as const, quarter: 1 as const, quarterProgress: 0.5, progress: 0.375 };
+  assert.equal(live.update(f), true);
+  assert.equal(live.update(f), false);
 });
