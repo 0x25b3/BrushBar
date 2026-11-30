@@ -1,6 +1,35 @@
 # BrushBar
 
+![BrushBar on a BUSY Bar: Mia brushes and turns the wheel through the themes](docs/media/demo.gif)
+
 A two-minute toothbrush timer for the whole family. The front of the BUSY Bar shows an "unrolled" mouth, upper and lower teeth in two rows like a dentist's chart. The quarter you are brushing lights up and its plaque disappears while you brush. Everyone gets a profile with their own streak, and children also get a **baby-tooth tracker**: mark teeth as wobbly or lost and watch the gaps and new adult teeth appear on the bar.
+
+## Themes
+
+Turn the wheel while brushing to switch; each profile keeps its own.
+
+| | |
+| --- | --- |
+| ![Pearly white](screenshots/front-1@8x.png) | **Pearly white**, the default: very white teeth in a mouth, the throat and the tongue behind them |
+| ![Toy blocks](screenshots/front-9@8x.png) | **Toy blocks**: wooden blocks, a toy train chugging by, a xylophone |
+| ![Princess](screenshots/front-5@8x.png) | **Princess**: pink teeth with heart gems, hearts floating behind, a music box |
+| ![Pirate](screenshots/front-3@8x.png) | **Pirate**: ugly, ugly teeth and a ship sailing by on the night sea |
+| ![Golden grills](screenshots/front-2@8x.png) | **Golden grills**: gold teeth with diamonds, coins at the end |
+| ![Piano](screenshots/front-4@8x.png) | **Piano**: teeth as keys, each quarter the next chord |
+| ![Flower garden](docs/media/flowers@8x.png) | **Flower garden**: petal teeth, a meadow with a butterfly, birdsong |
+| ![Christmas](screenshots/front-10@8x.png) | **Christmas**: candy-cane canines, a garland of lights, falling snow |
+
+## Profiles, the finish and the tooth tracker
+
+| Front | Back |
+| --- | --- |
+| ![Profile picker](screenshots/front-7@8x.png) | ![The profiles and the last seven days](screenshots/back-3@8x.png) |
+| ![Brushing](screenshots/front-1@8x.png) | ![Time left and the quarter to brush](screenshots/back-1@8x.png) |
+| ![The finish](screenshots/front-6@8x.png) | ![Well done, and the streak](screenshots/back-2@8x.png) |
+| ![The tooth tracker](screenshots/front-8@8x.png) | ![A tooth's number, name and state](screenshots/back-4@8x.png) |
+
+<!-- Everything below is CATALOG.md, the app's description in the BUSY Bar app catalog (whose Markdown takes no
+images). Edit it there and copy it here; test/docs.test.ts checks that the two match. -->
 
 ## How it works
 

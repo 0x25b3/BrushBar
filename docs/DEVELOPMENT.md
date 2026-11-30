@@ -158,7 +158,9 @@ checks that every asset a theme names exists and that every theme draws correctl
   fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 101–106 KiB depending on the theme (eight themes' code is loaded at start; each theme adds about 3 KiB). Keep that in mind before adding more: raising `heap_size_kib` is the next step if a theme pushes the peak much higher.
 - The time left on the back screen was checked against a wall clock on a real bar: it stays within a second.
 - `docs/media/demo.gif` (front display) and `docs/media/brushbar-post.mp4` (1080x1920) were recorded with
-  `busy-emulator record`.
+  `busy-emulator record`; the catalog screenshots are in `screenshots/` (1x for the catalog, 8x for the README).
+- The catalog's description is `CATALOG.md` (`catalog.json`: `"description": "@CATALOG.md"`), because the catalog's
+  Markdown takes no images; `README.md` shows the screenshots and repeats that text.
 - Settings are read with `GET /api/apps/settings?app_id=…`; the template's `loadValues()` read a global the
   firmware does not provide.
 - `DELETE /api/audio/play` answers 410 when nothing is playing; that is not an error here.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on `BrushBar` (`io.github.0x25b3.brushbar`), a JavaScript application for the BUSY Bar. See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for the build, the art and sound pipelines and the code layout; [README.md](./README.md) is the user-facing description and doubles as the catalog text (keep it under 4000 characters, Markdown headings 1–2, bold, italic, lists and links only).
+Instructions for AI coding agents working on `BrushBar` (`io.github.0x25b3.brushbar`), a JavaScript application for the BUSY Bar. See [docs/DEVELOPMENT.md](./docs/DEVELOPMENT.md) for the build, the art and sound pipelines and the code layout; [CATALOG.md](./CATALOG.md) is the app's description in the catalog (under 4000 characters; Markdown headings 1–2, bold, italic, lists and https links only, no images). [README.md](./README.md) is the GitHub page: screenshots and the demo, then CATALOG.md's text word for word (`test/docs.test.ts` checks it).
 
 ## This project
 
