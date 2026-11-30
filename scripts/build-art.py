@@ -3,6 +3,7 @@
 Packs BrushBar's art into the formats the bar plays:
 
     art/<theme>/<animation>/frame_*.png + meta.json  →  src/animations/<theme>-<animation>.anim
+    art/<theme>/images/<name>.png                    →  src/images/<theme>-<name>.png
     art/icons/icon_*.png                             →  src/appmeta/
 
 Animations are packed with the BUSY Bar firmware's own encoder (scripts/seq2anim.py of
@@ -73,6 +74,16 @@ def pack_animations() -> None:
         print(f"  {target.relative_to(ROOT)}: {len(frames)} frames, {target.stat().st_size} bytes")
 
 
+def copy_images() -> None:
+    target = ROOT / "src" / "images"
+    for image in sorted(ART.glob("*/images/*.png")):
+        theme = image.parent.parent.name
+        target.mkdir(parents=True, exist_ok=True)
+        # busy-cli packs images/ flat, so the theme goes into the file name.
+        shutil.copy(image, target / f"{theme}-{image.name}")
+        print(f"  src/images/{theme}-{image.name}")
+
+
 def copy_icons() -> None:
     for icon in ("icon_front_8x8.png", "icon_back_11x11.png"):
         source = ART / "icons" / icon
@@ -83,4 +94,5 @@ def copy_icons() -> None:
 
 if __name__ == "__main__":
     pack_animations()
+    copy_images()
     copy_icons()

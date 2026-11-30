@@ -15,7 +15,7 @@ import { slotAt, MORNING } from "../lib/dates.ts";
 import { nextChangeIn, startSession, togglePause, view, type Session, type SessionView } from "../lib/session.ts";
 import { counts, credit, currentStreak } from "../lib/streak.ts";
 import type { Element } from "../ui/display.ts";
-import { BACK_MID, backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
+import { BACK_MID, backgroundElements, backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
 
 /** Where the 36×8 sparkle animation sits for each quarter. */
 const SPARKLE_AT: Record<Quarter, [number, number]> = { 0: [0, 0], 1: [36, 0], 2: [36, 8], 3: [0, 8] };
@@ -48,7 +48,7 @@ export function session(ctx: Context): Screen {
 
   let s: Session = startSession(totalMs, ctx.now());
   /** The chart, updated pixel by pixel; its XPM text is rebuilt only when a pixel changed. */
-  let live: BrushChart = brushChart(layout, teeth, ctx.theme.palette);
+  let live: BrushChart = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
   let xpm = "";
   let last: SessionView | null = null;
   let result: Result | null = null;
@@ -66,21 +66,21 @@ export function session(ctx: Context): Screen {
 
   function front(v: SessionView): Element[] {
     if (live.update(v) || !xpm) xpm = live.bitmap.toXpm();
-    const elements: Element[] = [{ id: "chart", type: "xpmbitmap", data: xpm, x: 0, y: 0, z_index: 0 }];
+    const elements: Element[] = [...backgroundElements(ctx), { id: "chart", type: "xpmbitmap", data: xpm, x: 0, y: 0, z_index: 1 }];
     if (v.phase === "countin") {
-      elements.push({ id: "ci_box", type: "rectangle", x: 27, y: 0, width: 18, height: 16, border_width: 0, fill: "solid", fill_colors: ["#000000E0"], z_index: 1 });
-      elements.push({ id: "ci", type: "text", text: String(v.countIn), font: "extra_large", color: "#FFFFFFFF", x: 36, y: 8, align: "center", z_index: 2 });
+      elements.push({ id: "ci_box", type: "rectangle", x: 27, y: 0, width: 18, height: 16, border_width: 0, fill: "solid", fill_colors: ["#000000E0"], z_index: 2 });
+      elements.push({ id: "ci", type: "text", text: String(v.countIn), font: "extra_large", color: "#FFFFFFFF", x: 36, y: 8, align: "center", z_index: 3 });
     } else if (v.phase === "brushing" && !v.paused) {
       const [x, y] = SPARKLE_AT[v.quarter];
-      elements.push({ id: "fx", type: "animation", path: ctx.theme.anim.sparkle, section: "sparkle", loop: true, x, y, z_index: 1 });
+      elements.push({ id: "fx", type: "animation", path: ctx.theme.anim.sparkle, section: "sparkle", loop: true, x, y, z_index: 2 });
     } else if (v.phase === "done") {
       elements.push({
-        id: "party", type: "animation", path: ctx.theme.anim.celebrate, section: glowing ? "glow" : "burst", loop: glowing, x: 0, y: 0, z_index: 2,
+        id: "party", type: "animation", path: ctx.theme.anim.celebrate, section: glowing ? "glow" : "burst", loop: glowing, x: 0, y: 0, z_index: 3,
       });
     }
     if (v.paused) {
-      elements.push({ id: "p_box", type: "rectangle", x: 18, y: 2, width: 36, height: 12, radius: 2, border_width: 1, border_color: "#FFB020FF", fill: "solid", fill_colors: ["#000000FF"], z_index: 3 });
-      elements.push({ id: "p_txt", type: "text", text: "Paused", font: "small", color: "#FFB020FF", x: 36, y: 8, align: "center", z_index: 4 });
+      elements.push({ id: "p_box", type: "rectangle", x: 18, y: 2, width: 36, height: 12, radius: 2, border_width: 1, border_color: "#FFB020FF", fill: "solid", fill_colors: ["#000000FF"], z_index: 4 });
+      elements.push({ id: "p_txt", type: "text", text: "Paused", font: "small", color: "#FFB020FF", x: 36, y: 8, align: "center", z_index: 5 });
     }
     return elements;
   }
@@ -147,7 +147,7 @@ export function session(ctx: Context): Screen {
     const v = view(s, now);
     if (last && !v.paused) {
       if (v.phase === "countin" && v.countIn !== last.countIn) ctx.audio.play(ctx.theme.sounds.tick);
-      if (v.phase === "brushing" && (last.phase === "countin" || v.quarter !== last.quarter)) ctx.audio.play(ctx.theme.sounds.quarter);
+      if (v.phase === "brushing" && (last.phase === "countin" || v.quarter !== last.quarter)) ctx.audio.play(ctx.theme.sounds.quarter[v.quarter]);
     }
     if (!last && v.phase === "countin") ctx.audio.play(ctx.theme.sounds.tick);
     if (v.phase === "done" && last?.phase !== "done") finish();
@@ -160,7 +160,7 @@ export function session(ctx: Context): Screen {
   function restart(): void {
     clearTimers();
     s = startSession(totalMs, ctx.now());
-    live = brushChart(layout, teeth, ctx.theme.palette);
+    live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
     xpm = "";
     last = null;
     result = null;

@@ -1,0 +1,11 @@
+{
+  "fps": 25,
+  "color_mode": "argb8888",
+  "sections": [
+    {
+      "name": "sail",
+      "start": 0,
+      "end": 239
+    }
+  ]
+}

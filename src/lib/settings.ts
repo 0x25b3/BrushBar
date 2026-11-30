@@ -20,7 +20,7 @@ export interface Profile {
   color: string;
 }
 
-export const THEMES = ["classic"] as const;
+export const THEMES = ["classic", "pearly", "gold", "pirate", "piano"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
 export interface Settings {
@@ -108,6 +108,6 @@ export function parseSettings(raw: unknown): Settings {
     minutes: values.minutes === "3" ? 3 : 2,
     streakRule: values.streak_rule === "1" ? 1 : 2,
     sound: typeof values.sound === "boolean" ? values.sound : true,
-    theme: "classic",
+    theme: (THEMES as readonly unknown[]).includes(values.theme) ? (values.theme as ThemeId) : "classic",
   };
 }

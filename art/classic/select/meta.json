@@ -3,12 +3,12 @@
   "color_mode": "argb8888",
   "sections": [
     {
-      "name": "sel_5x6",
+      "name": "sel_4x5",
       "start": 0,
       "end": 24
     },
     {
-      "name": "sel_4x6",
+      "name": "sel_5x5",
       "start": 25,
       "end": 49
     },
@@ -23,12 +23,12 @@
       "end": 99
     },
     {
-      "name": "sel_5x7",
+      "name": "sel_4x6",
       "start": 100,
       "end": 124
     },
     {
-      "name": "sel_4x7",
+      "name": "sel_5x6",
       "start": 125,
       "end": 149
     },
@@ -41,6 +41,26 @@
       "name": "sel_8x6",
       "start": 175,
       "end": 199
+    },
+    {
+      "name": "sel_4x7",
+      "start": 200,
+      "end": 224
+    },
+    {
+      "name": "sel_5x7",
+      "start": 225,
+      "end": 249
+    },
+    {
+      "name": "sel_7x7",
+      "start": 250,
+      "end": 274
+    },
+    {
+      "name": "sel_8x7",
+      "start": 275,
+      "end": 299
     }
   ]
 }

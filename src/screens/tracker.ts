@@ -14,7 +14,7 @@ import { drawTrackerChart, outlineAt, wobbleAt } from "../lib/chartImage.ts";
 import { formatDate, isoDate, localDay } from "../lib/dates.ts";
 import { cycle, lostCount, stateAt, undo, type TeethState } from "../lib/teeth.ts";
 import type { Element } from "../ui/display.ts";
-import { backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
+import { backgroundElements, backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
 
 /** Length of the fairy animation (40 frames at 25 fps). */
 const FAIRY_MS = 1600;
@@ -38,20 +38,20 @@ export function tracker(ctx: Context): Screen {
 
   function front(): Element[] {
     if (chartTeeth !== teeth.teeth) {
-      chartXpm = drawTrackerChart(layout, teeth.teeth, ctx.theme.palette).toXpm();
+      chartXpm = drawTrackerChart(layout, teeth.teeth, ctx.theme.palette, ctx.theme.style).toXpm();
       chartTeeth = teeth.teeth;
     }
-    const elements: Element[] = [{ id: "tchart", type: "xpmbitmap", data: chartXpm, x: 0, y: 0, z_index: 0 }];
+    const elements: Element[] = [...backgroundElements(ctx), { id: "tchart", type: "xpmbitmap", data: chartXpm, x: 0, y: 0, z_index: 1 }];
     for (const t of layout.teeth) {
       if (stateAt(teeth, t.index) !== "w") continue;
-      const w = wobbleAt(t);
-      elements.push({ id: `wob${t.index}`, type: "animation", path: ctx.theme.anim.wobble, section: w.section, loop: true, x: w.x, y: w.y, z_index: 1 });
+      const w = wobbleAt(t, ctx.theme.style);
+      elements.push({ id: `wob${t.index}`, type: "animation", path: ctx.theme.anim.wobble, section: w.section, loop: true, x: w.x, y: w.y, z_index: 2 });
     }
     const selected = layout.teeth[order[pos]!]!;
-    const o = outlineAt(selected, stateAt(teeth, selected.index));
-    elements.push({ id: "sel", type: "animation", path: ctx.theme.anim.select, section: o.section, loop: true, x: o.x, y: o.y, z_index: 2 });
+    const o = outlineAt(selected, stateAt(teeth, selected.index), ctx.theme.style);
+    elements.push({ id: "sel", type: "animation", path: ctx.theme.anim.select, section: o.section, loop: true, x: o.x, y: o.y, z_index: 3 });
     if (fairyAt !== null) {
-      elements.push({ id: "fairy", type: "animation", path: ctx.theme.anim.fairy, section: "fairy", loop: false, x: fairyAt, y: 0, z_index: 3 });
+      elements.push({ id: "fairy", type: "animation", path: ctx.theme.anim.fairy, section: "fairy", loop: false, x: fairyAt, y: 0, z_index: 4 });
     }
     return elements;
   }

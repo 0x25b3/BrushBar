@@ -70,6 +70,13 @@ class Canvas:
         return im
 
 
+def save_image(theme: str, name: str, canvas: Canvas) -> None:
+    folder = ART / theme / "images"
+    folder.mkdir(parents=True, exist_ok=True)
+    canvas.image().save(folder / f"{name}.png", optimize=True)
+    print(f"  {(folder / name).relative_to(ART.parent)}.png")
+
+
 def save_animation(theme: str, name: str, frames: list[Canvas], sections: list[tuple[str, int, int]]) -> None:
     folder = ART / theme / name
     if folder.exists():
@@ -213,15 +220,17 @@ SELECT = rgba("#3FB4FF")
 BABY_TOOTH = rgba("#B4B4AA")
 WOBBLY = rgba("#FF7A00")
 
-#: Baby tooth sizes (width, height) as the chart draws them; height + 1 for an adult tooth in the slot.
-TOOTH_SIZES = [(5, 6), (4, 6), (7, 5), (8, 5)]
+#: Baby tooth widths, and the heights any theme draws them at (5–6, 7 for an adult tooth in a piano key's slot).
+WIDTHS = [4, 5, 7, 8]
+SELECT_SIZES = [(w, h) for h in (5, 6, 7) for w in WIDTHS]
+WOBBLE_SIZES = [(w, h) for h in (5, 6) for w in WIDTHS]
 
 
 def select_frames() -> tuple[list[Canvas], list[tuple[str, int, int]]]:
     """10×9 canvas, a 25-frame section per tooth size: the outline breathes on and off once a second."""
     frames, sections = [], []
     levels = [1.0] * 11 + [0.6, 0.3] + [0.0] * 10 + [0.3, 0.6]
-    for w, h in TOOTH_SIZES + [(w, h + 1) for w, h in TOOTH_SIZES]:
+    for w, h in SELECT_SIZES:
         first = len(frames)
         for level in levels:
             c = Canvas(10, 9)
@@ -232,16 +241,16 @@ def select_frames() -> tuple[list[Canvas], list[tuple[str, int, int]]]:
     return frames, sections
 
 
-def wobble_frames() -> tuple[list[Canvas], list[tuple[str, int, int]]]:
-    """10×8 canvas, a 25-frame section per tooth size: a wobbly tooth with an orange outline, nudged left and right."""
+def wobble_frames(body: Color = BABY_TOOTH, outline: Color = WOBBLY) -> tuple[list[Canvas], list[tuple[str, int, int]]]:
+    """10×8 canvas, a 25-frame section per tooth size: a wobbly tooth with an outline, nudged left and right."""
     frames, sections = [], []
     offsets = [0] * 13 + [1, 1, 1, 0, 0, -1, -1, -1, 0, 0, 0, 0]
-    for w, h in TOOTH_SIZES:
+    for w, h in WOBBLE_SIZES:
         first = len(frames)
         for dx in offsets:
             c = Canvas(10, 8)
-            c.rect(1 + dx, 0, w, h, BABY_TOOTH)
-            c.outline(1 + dx, 0, w, h, WOBBLY)
+            c.rect(1 + dx, 0, w, h, body)
+            c.outline(1 + dx, 0, w, h, outline)
             frames.append(c)
         sections.append((f"wob_{w}x{h}", first, len(frames) - 1))
     return frames, sections
@@ -294,6 +303,232 @@ def icons() -> None:
     print("  art/icons: icon_front_8x8.png, icon_back_11x11.png")
 
 
+# ------------------------------------------------------------------------------------------------- the themes
+
+
+def glints_loop(w: int, h: int, count: int, seed: int, draw, frames: int = 50, rows=None) -> list[Canvas]:
+    """A seamless loop of glints popping up at random places; `draw(canvas, x, y, age)` draws one."""
+    rand = random.Random(seed)
+    rows = rows or list(range(1, h - 1))
+    spots = [(rand.randrange(2, w - 2), rand.choice(rows), rand.randrange(0, frames)) for _ in range(count)]
+    out = []
+    for f in range(frames):
+        c = Canvas(w, h)
+        for x, y, start in spots:
+            draw(c, x, y, (f - start) % frames)
+        out.append(c)
+    return out
+
+
+def star8(c: Canvas, x: int, y: int, size: int, core: Color, arm: Color, tip: Color) -> None:
+    """An eight-point bling star: size 1 a dot, 2 a plus with diagonals, 3 with long straight rays."""
+    if size <= 0:
+        return
+    c.set(x, y, core if size > 1 else arm)
+    if size >= 2:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c.set(x + dx, y + dy, arm)
+        for dx, dy in ((1, 1), (-1, -1), (1, -1), (-1, 1)):
+            c.set(x + dx, y + dy, fade(arm, 0.55))
+    if size >= 3:
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (3, 0), (-3, 0)):
+            c.set(x + dx, y + dy, tip)
+
+
+NOTE = ["..##", "..#.", "..#.", "###.", "##.."]
+
+
+def note(c: Canvas, x: int, y: int, color: Color) -> None:
+    """An eighth note, 4×5."""
+    for j, row in enumerate(NOTE):
+        for i, ch in enumerate(row):
+            if ch == "#":
+                c.set(x + i, y + j, color)
+
+
+def coin(c: Canvas, x: int, y: int, spin: int) -> None:
+    """A gold coin, 3×3, seen face-on or edge-on as it spins."""
+    face, light, dark = rgba("#F4B828"), rgba("#FFF0A0"), rgba("#9A6A00")
+    if spin % 4 == 2:
+        c.rect(x + 1, y, 1, 3, light)
+        return
+    c.rect(x, y, 3, 3, face)
+    c.set(x + 2, y, light)
+    c.set(x, y + 2, dark)
+    for dx, dy in ((0, 0), (2, 2)):
+        c.set(x + dx, y + dy, CLEAR if spin % 4 != 0 else face)
+
+
+def fountain(count: int, seed: int, draw, frames: int = 40, spread: float = 2.0) -> list[Canvas]:
+    """Things thrown up from the middle of the mouth, falling back under gravity, fading at the end."""
+    rand = random.Random(seed)
+    things = [(rand.uniform(-spread, spread), rand.uniform(-1.6, -0.6), rand.randrange(0, 10), rand.randrange(4)) for _ in range(count)]
+    out = []
+    for f in range(frames):
+        c = Canvas(72, 16)
+        for vx, vy, delay, kind in things:
+            t = f - delay
+            if t < 0:
+                continue
+            x = 36 + vx * t
+            y = 9 + vy * t + 0.09 * t * t
+            left = 1.0 if f < frames - 10 else max(0.0, (frames - f) / 10)
+            if left > 0:
+                draw(c, round(x), round(y), kind, t, left)
+        out.append(c)
+    return out
+
+
+def with_glow(burst: list[Canvas], glow: list[Canvas]) -> tuple[list[Canvas], list[tuple[str, int, int]]]:
+    return burst + glow, [("burst", 0, len(burst) - 1), ("glow", len(burst), len(burst) + len(glow) - 1)]
+
+
+# Pearly: very white teeth in a mouth.
+
+ICE_CORE, ICE_ARM, ICE_TIP = rgba("#FFFFFF"), rgba("#BFF4FF"), rgba("#6FD0FF")
+
+
+def pearly() -> None:
+    life = [1, 2, 3, 3, 3, 3, 2, 2, 1, 1]
+    sparkle = glints_loop(36, 8, 9, 21, lambda c, x, y, a: star8(c, x, y, life[a] if a < len(life) else 0, ICE_CORE, ICE_ARM, ICE_TIP))
+    save_animation("pearly", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    # Burst: a band of light sweeps over every tooth, then the glints.
+    burst = []
+    for f in range(40):
+        c = Canvas(72, 16)
+        center = -8 + f * 2.4
+        for x in range(72):
+            for y in range(16):
+                d = abs((x - center) - (y - 8) * 0.6)
+                if d < 3:
+                    c.set(x, y, fade(ICE_CORE, (1 - d / 3) * 0.85))
+        burst.append(c)
+    glow = glints_loop(72, 16, 10, 22, lambda c, x, y, a: star8(c, x, y, min(2, life[a]) if a < len(life) else 0, ICE_CORE, ICE_ARM, ICE_TIP), rows=[2, 3, 4, 11, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("pearly", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#E6EEF6"), WOBBLY)
+    save_animation("pearly", "wobble", frames, sections)
+
+    # The mouth behind the teeth: dark inside, the throat with its uvula in the middle, the tongue below.
+    mouth = Canvas(72, 16)
+    mouth.rect(0, 0, 72, 16, rgba("#3A0C16"))
+    for y in range(16):
+        for x in range(72):
+            throat = ((x - 36) / 10) ** 2 + ((y - 7.5) / 4.2) ** 2
+            if throat < 1:
+                mouth.set(x, y, rgba("#14030A") if throat < 0.55 else rgba("#22060E"))
+    # The uvula hangs into the mouth gap, in the middle of the throat.
+    mouth.rect(35, 5, 2, 3, rgba("#C84A62"))
+    mouth.rect(35, 8, 2, 1, rgba("#E06A80"))
+    for y in range(16):
+        for x in range(72):
+            tongue = ((x - 36) / 27) ** 2 + ((y - 16.5) / 8.5) ** 2
+            if tongue < 1:
+                color = rgba("#E07888") if tongue < 0.35 and y < 12 else rgba("#C8566A")
+                if abs(x - 36) < 1 and y > 9:
+                    color = rgba("#A84458")  # the groove down the middle
+                mouth.set(x, y, color)
+    save_image("pearly", "mouth", mouth)
+
+
+# Gold: grills, bling, coins.
+
+GOLD_CORE, GOLD_ARM, GOLD_TIP = rgba("#FFFFFF"), rgba("#FFE14F"), rgba("#F4B828")
+
+
+def gold() -> None:
+    life = [1, 2, 2, 3, 3, 3, 3, 2, 1, 1]
+    sparkle = glints_loop(36, 8, 7, 31, lambda c, x, y, a: star8(c, x, y, life[a] if a < len(life) else 0, GOLD_CORE, GOLD_ARM, GOLD_TIP))
+    save_animation("gold", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    burst = fountain(30, 32, lambda c, x, y, kind, t, left: coin(c, x, y, t + kind) if left > 0.5 else c.set(x, y, fade(GOLD_ARM, left)), spread=2.4)
+    glow = glints_loop(72, 16, 8, 33, lambda c, x, y, a: star8(c, x, y, life[a] if a < len(life) else 0, GOLD_CORE, GOLD_ARM, GOLD_TIP), rows=[2, 3, 4, 11, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("gold", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#D49A28"), rgba("#FF3A3A"))
+    save_animation("gold", "wobble", frames, sections)
+
+
+# Pirate: foam, doubloons, and a ship on the sea behind the teeth.
+
+
+def pirate() -> None:
+    foam = [rgba("#DDF6FF"), rgba("#9ADCF0"), rgba("#5AB0D0")]
+
+    def bubble(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < 14:
+            c.set(x, y + 3 - age // 3, fade(foam[age % 3], 1 - age / 16))
+
+    sparkle = glints_loop(36, 8, 14, 41, bubble, rows=[3, 4, 5, 6])
+    save_animation("pirate", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    burst = fountain(26, 42, lambda c, x, y, kind, t, left: coin(c, x, y, t + kind) if left > 0.5 else c.set(x, y, fade(GOLD_ARM, left)), spread=2.8)
+    life = [1, 2, 2, 3, 3, 2, 1]
+    glow = glints_loop(72, 16, 6, 43, lambda c, x, y, a: star8(c, x, y, min(2, life[a]) if a < len(life) else 0, GOLD_CORE, GOLD_ARM, GOLD_TIP), rows=[2, 3, 12, 13])
+    frames, sections = with_glow(burst, glow)
+    save_animation("pirate", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#C8B47E"), WOBBLY)
+    save_animation("pirate", "wobble", frames, sections)
+
+    # The sea: night sky with stars down to row 7, the water from row 8, waves drifting, and a ship sailing by.
+    # The teeth cover most of it; it shows through the mouth gap (rows 7-8) and between the teeth.
+    count = 240
+    rand = random.Random(44)
+    stars = [(rand.randrange(72), rand.randrange(0, 6), rand.randrange(count)) for _ in range(14)]
+    frames = []
+    for f in range(count):
+        c = Canvas(72, 16)
+        for y in range(8):
+            c.rect(0, y, 72, 1, rgba("#0A1030") if y < 4 else rgba("#121C46"))
+        for x, y, phase in stars:
+            if (f + phase) % 60 < 50:
+                c.set(x, y, rgba("#C8D0FF"))
+        for y in range(8, 16):
+            c.rect(0, y, 72, 1, rgba("#123A64") if y < 11 else rgba("#0C2A4C"))
+        shift = f // 5
+        for y, offset in ((8, 0), (10, 3), (13, 6)):
+            for x in range(72):
+                if (x + shift + offset) % 8 in (0, 1):
+                    c.set(x, y, rgba("#4A8AC0") if y == 8 else rgba("#2A6090"))
+        # The ship: hull on the waterline, two masts with sails, a black flag; it bobs gently.
+        sx = -18 + round(f * 90 / count)
+        bob = 1 if (f // 24) % 2 else 0
+        hull, wood, sail, flag = rgba("#5A3214"), rgba("#7A4A20"), rgba("#E8DEC0"), rgba("#101010")
+        c.rect(sx, 6 + bob, 16, 2, hull)
+        c.rect(sx + 1, 6 + bob, 14, 1, wood)
+        c.set(sx - 1, 6 + bob, hull)
+        c.set(sx + 16, 5 + bob, hull)
+        for mast, top in ((sx + 5, 1), (sx + 11, 2)):
+            c.rect(mast, top + bob, 1, 5 - top + 1, wood)
+            c.rect(mast - 2, top + 1 + bob, 5, 3, sail)
+        c.rect(sx + 5, 0 + bob, 2, 1, flag)
+        frames.append(c)
+    save_animation("pirate", "sea", frames, [("sail", 0, count - 1)])
+
+
+# Piano: notes.
+
+NOTE_COLORS = [rgba("#FFFFFF"), rgba("#FFE14F"), rgba("#7FE3FF")]
+
+
+def piano() -> None:
+    def rising(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < 24:
+            note(c, x - 2, 4 - age // 4, fade(NOTE_COLORS[(x + y) % 3], 1 - age / 26))
+
+    sparkle = glints_loop(36, 8, 5, 51, rising, rows=[2, 3])
+    save_animation("piano", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
+    burst = fountain(16, 52, lambda c, x, y, kind, t, left: note(c, x, y, fade(NOTE_COLORS[kind % 3], left)), spread=2.6)
+
+    def drifting(c: Canvas, x: int, y: int, age: int) -> None:
+        if age < 30:
+            note(c, x - 2, 12 - age // 3, fade(NOTE_COLORS[x % 3], 1 - age / 32))
+
+    glow = glints_loop(72, 16, 6, 53, drifting, rows=[6, 8, 10])
+    frames, sections = with_glow(burst, glow)
+    save_animation("piano", "celebrate", frames, sections)
+    frames, sections = wobble_frames(rgba("#E4E0D0"), WOBBLY)
+    save_animation("piano", "wobble", frames, sections)
+
+
 def main() -> None:
     theme = "classic"
     save_animation(theme, "sparkle", sparkle_frames(), [("sparkle", 0, 49)])
@@ -304,6 +539,10 @@ def main() -> None:
     save_animation(theme, "select", frames, sections)
     frames, sections = wobble_frames()
     save_animation(theme, "wobble", frames, sections)
+    pearly()
+    gold()
+    pirate()
+    piano()
     icons()
 
 

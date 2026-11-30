@@ -60,3 +60,12 @@ export function legend(lines: [string, string]): Element[] {
     backText("b_leg2", lines[1] || " ", "small", 4, 69, { color: "#9A9A9AFF" }),
   ];
 }
+
+/** The theme's background, behind the chart (z 0): it shows through the mouth gap and between the teeth. */
+export function backgroundElements(ctx: Context): Element[] {
+  const bg = ctx.theme.background;
+  if (!bg) return [];
+  return "image" in bg
+    ? [{ id: "bg", type: "image", path: bg.image, x: 0, y: 0, z_index: 0 }]
+    : [{ id: "bg", type: "animation", path: bg.animation, section: bg.section, loop: true, x: 0, y: 0, z_index: 0 }];
+}

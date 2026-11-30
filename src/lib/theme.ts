@@ -1,12 +1,15 @@
 /**
- * Themes: a palette, the animations (sparkles, celebration, tooth fairy, selection and wobble) and a sound set.
- * Version 1 ships "Classic"; "Monsters" and "Space" are planned and only need a new entry here plus their assets
- * as `src/animations/<id>-*.anim` and `src/sounds/<id>-*.snd` (busy-cli packs those folders flat).
+ * Themes: how the mouth looks and sounds. A theme is a palette, a tooth style (`toothStyles.ts`), an optional
+ * background that shows between the teeth, its animations and its sounds.
+ *
+ * Assets are named `<theme>-<name>` because busy-cli packs `animations/`, `images/` and `sounds/` flat. Themes share
+ * an asset by pointing at another theme's file (the selection outline and the tooth fairy are Classic's for all).
  */
 
 import type { ThemeId } from "./settings.ts";
+import type { StyleColors, StyleId } from "./toothStyles.ts";
 
-export interface Palette {
+export interface Palette extends StyleColors {
   gum: string;
   /** The lower gum as the progress bar. */
   progress: string;
@@ -14,7 +17,7 @@ export interface Palette {
   toothDim: string;
   /** Teeth of quarters already brushed. */
   toothClean: string;
-  /** Teeth of the quarter being brushed. */
+  /** Teeth of the quarter being brushed, and all teeth at the end. */
   toothBright: string;
   plaque: string;
   plaqueDark: string;
@@ -22,17 +25,19 @@ export interface Palette {
   babyTooth: string;
   /** Baby chart: an adult tooth that has come in. */
   adultTooth: string;
-  wobbly: string;
 }
 
-export type SoundName = "tick" | "quarter" | "finish" | "fairy";
+/** Shown behind the chart, through the mouth gap and between the teeth: a still image or a looping animation. */
+export type Background = { image: string } | { animation: string; section: string };
 
 export interface Theme {
   id: ThemeId;
+  style: StyleId;
   palette: Palette;
+  background: Background | null;
   /** Animation files, relative to the app folder. */
   anim: {
-    /** 36×8, section "sparkle": glints over the quarter being brushed. */
+    /** 36×8, section "sparkle": over the quarter being brushed. */
     sparkle: string;
     /** 72×16, sections "burst" (once) and "glow" (loop): the end of a session. */
     celebrate: string;
@@ -43,40 +48,144 @@ export interface Theme {
     /** 10×8, sections "wob_<w>x<h>": a wobbly tooth, jiggling. */
     wobble: string;
   };
-  sounds: Record<SoundName, string>;
+  sounds: {
+    tick: string;
+    /** One per quarter, in brushing order; most themes use the same sound four times. */
+    quarter: readonly [string, string, string, string];
+    finish: string;
+    fairy: string;
+  };
 }
 
-const CLASSIC: Theme = {
-  id: "classic",
-  palette: {
-    gum: "#7A1E2E",
-    progress: "#2FD67A",
-    toothDim: "#5A5A52",
-    toothClean: "#A8B4B0",
-    toothBright: "#FFFFFF",
-    plaque: "#C8961E",
-    plaqueDark: "#7A5410",
-    babyTooth: "#B4B4AA",
-    adultTooth: "#FFFFFF",
-    wobbly: "#FF7A00",
+const anims = (id: string): Theme["anim"] => ({
+  sparkle: `animations/${id}-sparkle.anim`,
+  celebrate: `animations/${id}-celebrate.anim`,
+  fairy: "animations/classic-fairy.anim",
+  select: "animations/classic-select.anim",
+  wobble: `animations/${id}-wobble.anim`,
+});
+
+const sounds = (id: string, perQuarter = false): Theme["sounds"] => {
+  const q = (n: number) => `sounds/${id}-quarter${perQuarter ? n : ""}.snd`;
+  return {
+    tick: `sounds/${id}-tick.snd`,
+    quarter: [q(1), q(2), q(3), q(4)],
+    finish: `sounds/${id}-finish.snd`,
+    fairy: `sounds/${id}-fairy.snd`,
+  };
+};
+
+const THEMES: Record<ThemeId, Theme> = {
+  classic: {
+    id: "classic",
+    style: "classic",
+    palette: {
+      gum: "#7A1E2E",
+      progress: "#2FD67A",
+      toothDim: "#5A5A52",
+      toothClean: "#A8B4B0",
+      toothBright: "#FFFFFF",
+      plaque: "#C8961E",
+      plaqueDark: "#7A5410",
+      babyTooth: "#B4B4AA",
+      adultTooth: "#FFFFFF",
+      detail: "#FFFFFF",
+      accent: "#E0A020",
+    },
+    background: null,
+    anim: anims("classic"),
+    sounds: sounds("classic"),
   },
-  anim: {
-    sparkle: "animations/classic-sparkle.anim",
-    celebrate: "animations/classic-celebrate.anim",
-    fairy: "animations/classic-fairy.anim",
-    select: "animations/classic-select.anim",
-    wobble: "animations/classic-wobble.anim",
+  /** Very white teeth in a mouth: a dark throat with its uvula behind them, the tongue below. */
+  pearly: {
+    id: "pearly",
+    style: "pearly",
+    palette: {
+      gum: "#D8506A",
+      progress: "#7FE3FF",
+      toothDim: "#B4C0CE",
+      toothClean: "#E6F0FA",
+      toothBright: "#FFFFFF",
+      plaque: "#D8B040",
+      plaqueDark: "#9A7A20",
+      babyTooth: "#E6EEF6",
+      adultTooth: "#FFFFFF",
+      detail: "#BFF4FF",
+      accent: "#FFFFFF",
+    },
+    background: { image: "images/pearly-mouth.png" },
+    anim: anims("pearly"),
+    sounds: sounds("pearly"),
   },
-  sounds: {
-    tick: "sounds/classic-tick.snd",
-    quarter: "sounds/classic-quarter.snd",
-    finish: "sounds/classic-finish.snd",
-    fairy: "sounds/classic-fairy.snd",
+  /** Gold grills with diamonds; grime instead of plaque. */
+  gold: {
+    id: "gold",
+    style: "gold",
+    palette: {
+      gum: "#6A1830",
+      progress: "#FFD040",
+      toothDim: "#6E5A30",
+      toothClean: "#D49A28",
+      toothBright: "#F4B828",
+      plaque: "#4A5A22",
+      plaqueDark: "#22280E",
+      babyTooth: "#D49A28",
+      adultTooth: "#F4C040",
+      detail: "#9AF0FF",
+      accent: "#F4B828",
+    },
+    background: null,
+    anim: anims("gold"),
+    sounds: sounds("gold"),
+  },
+  /** Ugly, ugly pirate teeth, a gold one among them, and a ship sailing by behind them. */
+  pirate: {
+    id: "pirate",
+    style: "pirate",
+    palette: {
+      gum: "#7A3A2A",
+      progress: "#3FA0D0",
+      toothDim: "#5A4A28",
+      toothClean: "#A8946A",
+      toothBright: "#D8C48A",
+      plaque: "#6AA020",
+      plaqueDark: "#2F5A10",
+      babyTooth: "#C8B47E",
+      adultTooth: "#E0D098",
+      detail: "#2A1A08",
+      accent: "#F0B020",
+    },
+    background: { animation: "animations/pirate-sea.anim", section: "sail" },
+    anim: anims("pirate"),
+    sounds: sounds("pirate"),
+  },
+  /** Teeth as piano keys, black keys between them; each quarter plays its own note. */
+  piano: {
+    id: "piano",
+    style: "piano",
+    palette: {
+      gum: "#3A1C0C",
+      progress: "#C82030",
+      toothDim: "#7E7C72",
+      toothClean: "#E4E0D0",
+      toothBright: "#FFFFF4",
+      plaque: "#A8A496",
+      plaqueDark: "#66645A",
+      babyTooth: "#E4E0D0",
+      adultTooth: "#FFFFF4",
+      detail: "#161616",
+      accent: "#C8A040",
+    },
+    background: null,
+    anim: anims("piano"),
+    sounds: sounds("piano", true),
   },
 };
 
-const THEMES: Record<ThemeId, Theme> = { classic: CLASSIC };
-
 export function theme(id: ThemeId): Theme {
-  return THEMES[id] ?? CLASSIC;
+  return THEMES[id] ?? THEMES.classic;
+}
+
+export function allThemes(): Theme[] {
+  return Object.values(THEMES);
 }

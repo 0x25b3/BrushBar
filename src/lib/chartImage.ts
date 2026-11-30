@@ -1,12 +1,15 @@
 /**
  * Draws the chart into a 72×16 bitmap: the brushing view (quarters, plaque, progress) and the tooth tracker view.
- * Pure functions of their inputs, so the app redraws only when the result would differ.
+ * Pure functions of their inputs, so the app redraws only when the result would differ. The theme's tooth style
+ * (`toothStyles.ts`) decides how each tooth looks; transparent pixels let the theme's background show through.
  */
 
-import { Bitmap, shade } from "./bitmap.ts";
-import { HEIGHT, LOWER_GUM_Y, toothTop, UPPER_GUM_Y, WIDTH, type Chart, type Quarter, type Tooth } from "./chart.ts";
-import type { Palette } from "./theme.ts";
+import { Bitmap } from "./bitmap.ts";
+import { HEIGHT, LOWER_GUM_Y, UPPER_GUM_Y, WIDTH, type Chart, type Quarter, type Tooth } from "./chart.ts";
+import { rng } from "./random.ts";
 import type { ToothState } from "./teeth.ts";
+import type { Palette } from "./theme.ts";
+import { STYLES, type Look, type StyleId, type ToothBox } from "./toothStyles.ts";
 
 /** What the brushing chart shows: the active quarter, how far it is brushed, and the whole session's progress. */
 export interface BrushFrame {
@@ -22,34 +25,19 @@ export interface PlaquePixel {
   dark: boolean;
 }
 
-/** Small deterministic PRNG (mulberry32), so plaque lands in the same places every session. */
-function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function toothHeight(t: Tooth, state: ToothState): number {
-  return state === "a" ? t.height + 1 : t.height;
-}
+const stateOf = (teeth: string | null, t: Tooth) => (teeth?.[t.index] ?? "p") as ToothState;
 
 /**
  * The plaque of one quarter, in the order it disappears. Each tooth gets about one plaque pixel per five of its
  * pixels, more of them near the gum line where plaque really sits.
  */
-export function plaqueFor(c: Chart, quarter: Quarter, teeth: string | null): PlaquePixel[] {
+export function plaqueFor(c: Chart, quarter: Quarter, teeth: string | null, style: StyleId = "classic"): PlaquePixel[] {
   const out: PlaquePixel[] = [];
   for (const t of c.teeth) {
     if (t.quarter !== quarter) continue;
-    const state = (teeth?.[t.index] ?? "p") as ToothState;
-    if (state === "l") continue;
-    const h = toothHeight(t, state);
-    const top = toothTop(t, h);
+    const box = STYLES[style].box(t, stateOf(teeth, t), c.dentition);
+    if (!box) continue;
+    const { top, h } = box;
     const rand = rng(t.fdi * 7919);
     const count = Math.max(2, Math.round((t.width * h) / 5));
     const taken = new Set<number>();
@@ -75,22 +63,6 @@ export function plaqueFor(c: Chart, quarter: Quarter, teeth: string | null): Pla
   return out;
 }
 
-function drawTooth(b: Bitmap, t: Tooth, h: number, color: string): void {
-  const top = toothTop(t, h);
-  b.rect(t.x, top, t.width, h, color);
-  if (t.molar) return;
-  // Shape the biting edge: canines come to a point, incisors get softened corners.
-  const tipY = t.jaw === "upper" ? top + h - 1 : top;
-  if (t.kind === "canine") {
-    b.set(t.x, tipY, "none");
-    b.set(t.x + t.width - 1, tipY, "none");
-  } else {
-    const soft = shade(color, 0.7);
-    b.set(t.x, tipY, soft);
-    b.set(t.x + t.width - 1, tipY, soft);
-  }
-}
-
 function drawGums(b: Bitmap, pal: Palette, progress: number): void {
   b.rect(0, UPPER_GUM_Y, WIDTH, 1, pal.gum);
   const filled = Math.round(Math.max(0, Math.min(1, progress)) * WIDTH);
@@ -98,9 +70,7 @@ function drawGums(b: Bitmap, pal: Palette, progress: number): void {
   b.rect(0, LOWER_GUM_Y, filled, 1, pal.progress);
 }
 
-type QuarterLook = "clean" | "active" | "dim";
-
-function look(f: BrushFrame, q: Quarter): QuarterLook {
+function look(f: BrushFrame, q: Quarter): Look {
   if (f.phase === "done" || (f.phase === "brushing" && q < f.quarter)) return "clean";
   if (f.phase === "brushing" && q === f.quarter) return "active";
   return "dim";
@@ -121,11 +91,13 @@ export interface BrushChart {
  * A full redraw happens only when the quarter or phase changes. In between, plaque pixels that are brushed away get
  * the tooth back from a saved copy of the plain teeth, and the progress row is redrawn when it grows.
  */
-export function brushChart(c: Chart, teeth: string | null, pal: Palette): BrushChart {
+export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId: StyleId = "classic"): BrushChart {
+  const style = STYLES[styleId];
   const b = new Bitmap(WIDTH, HEIGHT);
-  const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) => plaqueFor(c, q, teeth));
+  const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) => plaqueFor(c, q, teeth, styleId));
   const light = b.color(pal.plaque);
   const dark = b.color(pal.plaqueDark);
+  const solid = new Set((style.solid?.(pal) ?? []).map((color) => b.color(color)));
   /** The teeth without plaque, for restoring brushed pixels. */
   let plain = new Uint8Array(0);
   let drawn: { key: string; gone: number; filled: number } | null = null;
@@ -137,12 +109,13 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette): BrushC
     b.rect(0, 0, WIDTH, HEIGHT, "none");
     drawGums(b, pal, f.progress);
     for (const t of c.teeth) {
-      const state = (teeth?.[t.index] ?? "p") as ToothState;
-      if (state === "l") continue;
+      const box = style.box(t, stateOf(teeth, t), c.dentition);
+      if (!box) continue;
       const l = look(f, t.quarter);
       const color = f.phase === "done" || l === "active" ? pal.toothBright : l === "clean" ? pal.toothClean : pal.toothDim;
-      drawTooth(b, t, toothHeight(t, state), color);
+      style.paint(b, t, box, color, f.phase === "done" ? "active" : l, pal);
     }
+    style.overlay?.(b, c, pal);
     plain = b.pixels.slice();
     for (const q of [0, 1, 2, 3] as Quarter[]) {
       const l = look(f, q);
@@ -150,6 +123,9 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette): BrushC
       const list = plaque[q]!;
       for (let i = l === "active" ? goneOf(f) : 0; i < list.length; i++) {
         const p = list[i]!;
+        // Plaque sits on teeth only: not in a chipped corner, not on a black key.
+        const under = plain[p.y * WIDTH + p.x]!;
+        if (under === 0 || solid.has(under)) continue;
         b.put(p.x, p.y, p.dark ? dark : light);
       }
     }
@@ -187,8 +163,8 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette): BrushC
 }
 
 /** One frame of the brushing view, drawn from scratch. */
-export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette): Bitmap {
-  const chartView = brushChart(c, teeth, pal);
+export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pal: Palette, style: StyleId = "classic"): Bitmap {
+  const chartView = brushChart(c, teeth, pal, style);
   chartView.update(f);
   return chartView.bitmap;
 }
@@ -196,24 +172,33 @@ export function drawBrushChart(c: Chart, teeth: string | null, f: BrushFrame, pa
 /**
  * The tooth tracker view of the baby chart. Wobbly teeth are left out: the wobble animation draws them, jiggling.
  */
-export function drawTrackerChart(c: Chart, teeth: string, pal: Palette): Bitmap {
+export function drawTrackerChart(c: Chart, teeth: string, pal: Palette, styleId: StyleId = "classic"): Bitmap {
+  const style = STYLES[styleId];
   const b = new Bitmap(WIDTH, HEIGHT);
   drawGums(b, pal, 0);
   for (const t of c.teeth) {
-    const state = (teeth[t.index] ?? "p") as ToothState;
-    if (state === "l" || state === "w") continue;
-    drawTooth(b, t, toothHeight(t, state), state === "a" ? pal.adultTooth : pal.babyTooth);
+    const state = stateOf(teeth, t);
+    if (state === "w") continue;
+    const box = style.box(t, state, c.dentition);
+    if (!box) continue;
+    style.paint(b, t, box, state === "a" ? pal.adultTooth : pal.babyTooth, "active", pal);
   }
+  style.overlay?.(b, c, pal);
   return b;
 }
 
+function boxFor(t: Tooth, state: ToothState, styleId: StyleId): ToothBox {
+  return STYLES[styleId].box(t, state, "baby") ?? STYLES.classic.box(t, "p", "baby")!;
+}
+
 /** Where to place a tooth's selection outline (10×9 animation canvas, outline in its top-left corner). */
-export function outlineAt(t: Tooth, state: ToothState): { x: number; y: number; section: string } {
-  const h = toothHeight(t, state === "l" ? "p" : state);
-  return { x: t.x - 1, y: toothTop(t, h) - 1, section: `sel_${t.width}x${h}` };
+export function outlineAt(t: Tooth, state: ToothState, styleId: StyleId = "classic"): { x: number; y: number; section: string } {
+  const box = boxFor(t, state === "l" || state === "w" ? "p" : state, styleId);
+  return { x: t.x - 1, y: box.top - 1, section: `sel_${t.width}x${box.h}` };
 }
 
 /** Where to place a wobbly tooth's animation (10×8 canvas, the tooth one pixel in from the left). */
-export function wobbleAt(t: Tooth): { x: number; y: number; section: string } {
-  return { x: t.x - 1, y: toothTop(t), section: `wob_${t.width}x${t.height}` };
+export function wobbleAt(t: Tooth, styleId: StyleId = "classic"): { x: number; y: number; section: string } {
+  const box = boxFor(t, "p", styleId);
+  return { x: t.x - 1, y: box.top, section: `wob_${t.width}x${box.h}` };
 }

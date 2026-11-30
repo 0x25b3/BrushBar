@@ -20,7 +20,6 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const RATE = 44_100;
-const THEME = "classic";
 
 // ------------------------------------------------------------------------------------------------ building blocks
 
@@ -68,7 +67,7 @@ function sweep(out, start, f0, f1, length, gain) {
 
 // ----------------------------------------------------------------------------------------------------- effects
 
-const EFFECTS = {
+const CLASSIC = {
   /** Count-in and button tick: a short, bright blip. */
   tick() {
     const out = buffer(0.09);
@@ -108,6 +107,207 @@ const EFFECTS = {
     return out;
   },
 };
+
+// ------------------------------------------------------------------------------------------ more instruments
+
+/** Adds partials (frequency ratio, gain, decay seconds) of one struck tone, with a short attack. */
+function partials(out, start, freq, length, gain, list) {
+  const from = Math.round(start * RATE);
+  const n = Math.round(length * RATE);
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const t = i / RATE;
+    const attack = Math.min(1, t / 0.002);
+    let v = 0;
+    for (const [ratio, g, decay] of list) v += g * Math.exp(-t / decay) * Math.sin(2 * Math.PI * freq * ratio * t);
+    out[from + i] += gain * attack * v;
+  }
+}
+
+/** Glass: nearly pure, long ringing. */
+const glass = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.35], [2.02, 0.25, 0.18], [3.9, 0.08, 0.08]]);
+
+/** Metal: bright, inharmonic, a coin or a cymbal-like tink. */
+const metal = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.12], [2.76, 0.6, 0.08], [5.4, 0.35, 0.05], [8.93, 0.2, 0.03]]);
+
+/** A ship's bell: low, inharmonic, long. */
+const shipBell = (out, at, f, len, gain) => partials(out, at, f, len, gain, [[1, 1, 0.9], [2.0, 0.5, 0.6], [2.76, 0.45, 0.45], [5.4, 0.25, 0.25], [0.5, 0.3, 1.2]]);
+
+/** Piano: harmonics that die faster the higher they are, slightly stretched, plus a hammer knock. */
+function pianoNote(out, at, f, len, gain) {
+  const list = [];
+  for (let k = 1; k <= 8; k++) list.push([k * Math.sqrt(1 + 0.0004 * k * k), 1 / k ** 1.3, 0.9 / k ** 0.7]);
+  partials(out, at, f, len, gain, list);
+  const rand = rng(Math.round(f));
+  const from = Math.round(at * RATE);
+  for (let i = 0; i < 300 && from + i < out.length; i++) out[from + i] += gain * 0.25 * (rand() * 2 - 1) * Math.exp(-i / 60);
+}
+
+/** Accordion-ish reed: odd and even harmonics, a little vibrato, a swell. */
+function reed(out, at, f, len, gain) {
+  const from = Math.round(at * RATE);
+  const n = Math.round(len * RATE);
+  let phase = 0;
+  for (let i = 0; i < n && from + i < out.length; i++) {
+    const t = i / RATE;
+    phase += (2 * Math.PI * f * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * t))) / RATE;
+    let v = 0;
+    for (let k = 1; k <= 7; k++) v += Math.sin(k * phase) / k ** (k % 2 ? 0.9 : 1.4);
+    const env = Math.min(1, t / 0.03) * Math.min(1, (len - t) / 0.06);
+    out[from + i] += gain * 0.5 * env * v;
+  }
+}
+
+/** A short burst of filtered noise: a knock on wood. */
+function knock(out, at, gain, seed) {
+  const rand = rng(seed);
+  const from = Math.round(at * RATE);
+  let y = 0;
+  for (let i = 0; i < 2200 && from + i < out.length; i++) {
+    y = 0.6 * y + 0.4 * (rand() * 2 - 1);
+    out[from + i] += gain * y * Math.exp(-i / 350);
+  }
+}
+
+const NOTE = (name) => {
+  const m = /^([A-G])(#?)(\d)$/.exec(name);
+  const semis = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 }[m[1]] + (m[2] ? 1 : 0) + (Number(m[3]) - 4) * 12;
+  return 440 * 2 ** (semis / 12);
+};
+
+// --------------------------------------------------------------------------------------------------- themes
+
+const PEARLY = {
+  tick() {
+    const out = buffer(0.12);
+    glass(out, 0, NOTE("C7"), 0.12, 1);
+    return out;
+  },
+  quarter() {
+    const out = buffer(0.9);
+    glass(out, 0, NOTE("G6"), 0.9, 0.8);
+    glass(out, 0.12, NOTE("D7"), 0.78, 1);
+    return out;
+  },
+  finish() {
+    const out = buffer(1.8);
+    ["C6", "E6", "G6", "B6", "D7", "G7"].forEach((n, i) => glass(out, i * 0.09, NOTE(n), 1.2, 0.7));
+    const rand = rng(61);
+    for (let i = 0; i < 10; i++) glass(out, 0.55 + i * 0.07, 3000 + rand() * 2500, 0.25, 0.18);
+    return out;
+  },
+  fairy() {
+    const out = buffer(1.0);
+    sweep(out, 0, 1200, 3200, 0.3, 0.45);
+    ["E7", "G7", "B7", "D8"].forEach((n, i) => glass(out, 0.2 + i * 0.08, NOTE(n), 0.6, 0.4));
+    return out;
+  },
+};
+
+const GOLD = {
+  tick() {
+    const out = buffer(0.12);
+    metal(out, 0, 2400, 0.12, 1);
+    return out;
+  },
+  /** "Cha-ching": a drawer slam and two bright coins. */
+  quarter() {
+    const out = buffer(0.7);
+    knock(out, 0, 0.8, 71);
+    metal(out, 0.06, 2637, 0.6, 0.9);
+    metal(out, 0.16, 3520, 0.5, 0.8);
+    return out;
+  },
+  /** A cascade of coins on a bell chord. */
+  finish() {
+    const out = buffer(1.9);
+    ["C6", "E6", "G6", "C7"].forEach((n) => metal(out, 0, NOTE(n), 1.6, 0.35));
+    const rand = rng(72);
+    for (let i = 0; i < 22; i++) metal(out, 0.05 + i * 0.05 + rand() * 0.03, 2000 + rand() * 3000, 0.25, 0.3 * (1 - i / 30));
+    return out;
+  },
+  /** A coin dropped, bouncing faster and faster. */
+  fairy() {
+    const out = buffer(1.0);
+    let at = 0;
+    let gap = 0.22;
+    for (let i = 0; i < 8; i++) {
+      metal(out, at, 3136, 0.2, 0.9 * (1 - i / 10));
+      at += gap;
+      gap *= 0.72;
+    }
+    return out;
+  },
+};
+
+const PIRATE = {
+  tick() {
+    const out = buffer(0.1);
+    knock(out, 0, 1, 81);
+    return out;
+  },
+  /** Two strikes of the ship's bell. */
+  quarter() {
+    const out = buffer(1.2);
+    shipBell(out, 0, 784, 1.2, 0.9);
+    shipBell(out, 0.32, 784, 0.88, 0.9);
+    return out;
+  },
+  /** A little shanty on the squeezebox, ending on a bell. */
+  finish() {
+    const out = buffer(2.0);
+    const tune = [["D5", 0.16], ["F5", 0.16], ["A5", 0.16], ["G5", 0.12], ["F5", 0.12], ["E5", 0.16], ["D5", 0.4]];
+    let at = 0;
+    for (const [n, len] of tune) {
+      reed(out, at, NOTE(n), len + 0.02, 0.8);
+      reed(out, at, NOTE(n) / 2, len + 0.02, 0.3);
+      at += len;
+    }
+    shipBell(out, at, 784, 2.0 - at, 0.6);
+    return out;
+  },
+  /** A whistle up and down, like a parrot. */
+  fairy() {
+    const out = buffer(0.9);
+    sweep(out, 0, 1400, 2600, 0.2, 0.6);
+    sweep(out, 0.22, 2600, 1800, 0.18, 0.5);
+    sweep(out, 0.45, 1600, 3000, 0.3, 0.6);
+    return out;
+  },
+};
+
+/** Each quarter a chord of a I-IV-V-I progression, so brushing the mouth plays a cadence. */
+const chord = (notes) => () => {
+  const out = buffer(1.3);
+  notes.forEach((n, i) => pianoNote(out, i * 0.025, NOTE(n), 1.3 - i * 0.025, 0.55));
+  return out;
+};
+
+const PIANO = {
+  tick() {
+    const out = buffer(0.25);
+    pianoNote(out, 0, NOTE("C6"), 0.25, 0.8);
+    return out;
+  },
+  quarter1: chord(["C5", "E5", "G5"]),
+  quarter2: chord(["F5", "A5", "C6"]),
+  quarter3: chord(["G5", "B5", "D6"]),
+  quarter4: chord(["C6", "E6", "G6"]),
+  /** A run up, then the final chord. */
+  finish() {
+    const out = buffer(2.2);
+    ["C5", "D5", "E5", "F5", "G5", "A5", "B5", "C6"].forEach((n, i) => pianoNote(out, i * 0.07, NOTE(n), 0.4, 0.45));
+    ["C5", "E5", "G5", "C6", "E6"].forEach((n, i) => pianoNote(out, 0.62 + i * 0.02, NOTE(n), 1.5, 0.4));
+    return out;
+  },
+  /** A high twinkle. */
+  fairy() {
+    const out = buffer(1.0);
+    ["C7", "E7", "G7", "C8", "G7", "C8"].forEach((n, i) => pianoNote(out, i * 0.08, NOTE(n), 0.5, 0.45));
+    return out;
+  },
+};
+
+const THEMES = { classic: CLASSIC, pearly: PEARLY, gold: GOLD, pirate: PIRATE, piano: PIANO };
 
 // ---------------------------------------------------------------------------------------------- WAV overrides
 
@@ -200,12 +400,14 @@ function toSnd(x) {
 // busy-cli packs sounds/ flat, so the theme goes into the file name.
 const target = join(ROOT, "src", "sounds");
 mkdirSync(target, { recursive: true });
-for (const [name, make] of Object.entries(EFFECTS)) {
-  const human = join(ROOT, "sounds", THEME, `${name}.wav`);
-  const source = existsSync(human) ? readWav(human) : make();
-  const snd = toSnd(normalize(fades(highPass(source, 250))));
-  const file = join(target, `${THEME}-${name}.snd`);
-  writeFileSync(file, snd);
-  const from = existsSync(human) ? relative(ROOT, human) : "synthesized";
-  console.log(`  ${relative(ROOT, file)}: ${(snd.length / 2 / RATE).toFixed(2)} s, ${snd.length} bytes (${from})`);
+for (const [theme, effects] of Object.entries(THEMES)) {
+  for (const [name, make] of Object.entries(effects)) {
+    const human = join(ROOT, "sounds", theme, `${name}.wav`);
+    const source = existsSync(human) ? readWav(human) : make();
+    const snd = toSnd(normalize(fades(highPass(source, 250))));
+    const file = join(target, `${theme}-${name}.snd`);
+    writeFileSync(file, snd);
+    const from = existsSync(human) ? relative(ROOT, human) : "synthesized";
+    console.log(`  ${relative(ROOT, file)}: ${(snd.length / 2 / RATE).toFixed(2)} s, ${snd.length} bytes (${from})`);
+  }
 }

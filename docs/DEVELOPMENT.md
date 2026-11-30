@@ -97,9 +97,12 @@ replace them, keeping the canvas size and section names:
 | --- | --- | --- |
 | sparkle | 36x8 | `sparkle` (loop) |
 | celebrate | 72x16 | `burst` (once), `glow` (loop) |
-| fairy | 24x16 | `fairy` (once) |
-| select | 10x9 | `sel_<w>x<h>` per tooth size (loop) |
-| wobble | 10x8 | `wob_<w>x<h>` per tooth size (loop) |
+| fairy | 24x16 | `fairy` (once); Classic's is shared by all themes |
+| select | 10x9 | `sel_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–7 (loop); Classic's is shared |
+| wobble | 10x8 | `wob_<w>x<h>` for widths 4, 5, 7, 8 and heights 5–6 (loop) |
+| sea (Pirate) | 72x16 | `sail` (loop): the background |
+
+Still backgrounds are PNGs in `art/<theme>/images/` (Pearly's `mouth.png`, 72x16).
 
 `scripts/build-art.py` packs them with the firmware's own encoder, `scripts/seq2anim.py` from
 [busybar-firmware](https://github.com/busy-app/busybar-firmware) (GPLv2; used as a tool, not included here):
@@ -120,14 +123,26 @@ synthesized sound on the next run. Output: raw PCM, signed 16-bit little-endian,
 
 ## Themes
 
-A theme is a palette, the five animations and four sounds (`src/lib/theme.ts`). Classic ships now; Monsters and
-Space are planned: add art under `art/<id>/`, sounds under `sounds/<id>/`, an entry in `theme.ts` and an option in
-`settings.json`.
+A theme (`src/lib/theme.ts`) is a palette, a tooth style, an optional background, its animations and its sounds:
+
+| Theme | Tooth style (`src/lib/toothStyles.ts`) | Background | Sounds |
+| --- | --- | --- | --- |
+| Classic | plain, pointed canines | none | chimes |
+| Pearly white | rounded, shining | still: throat, uvula, tongue | glass |
+| Golden grills | gold lit from the right, diamonds | none | coins, "cha-ching" |
+| Pirate | uneven, chipped, decayed, a gold tooth, gaps (adult chart) | animated: night sea, a ship | ship's bell, squeezebox |
+| Piano | equal keys, black keys between | none | a chord per quarter (I-IV-V-I) |
+
+The chart's transparent pixels (the mouth gap, the gaps between teeth) show the background, which sits under the chart
+at z 0. A tooth style decides each tooth's box and pixels and can draw over the row (the piano's black keys); plaque
+never covers the colors a style marks as solid. To add a theme: art under `art/<id>/`, a style or an existing one, a
+sound set in `scripts/sfx.mjs`, an entry in `theme.ts`, and an option in `settings.json`. `test/themes.test.ts`
+checks that every asset a theme names exists and that every theme draws correctly.
 
 ## Notes on the platform
 
 - The app talks to the bar through `shared/api.ts` rather than busy-lib's client: loading that client took about a
-  fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 74 KiB.
+  fifth of the default 128 KiB heap. With it gone, a whole session and the tracker peak at about 81 KiB (88 KiB with the Pirate theme).
 - The time left on the back screen was checked against a wall clock on a real bar: it stays within a second.
 - `docs/media/demo.gif` (front display) and `docs/media/brushbar-post.mp4` (1080x1920) were recorded with
   `busy-emulator record`.

@@ -1,0 +1,46 @@
+{
+  "fps": 25,
+  "color_mode": "argb8888",
+  "sections": [
+    {
+      "name": "wob_4x5",
+      "start": 0,
+      "end": 24
+    },
+    {
+      "name": "wob_5x5",
+      "start": 25,
+      "end": 49
+    },
+    {
+      "name": "wob_7x5",
+      "start": 50,
+      "end": 74
+    },
+    {
+      "name": "wob_8x5",
+      "start": 75,
+      "end": 99
+    },
+    {
+      "name": "wob_4x6",
+      "start": 100,
+      "end": 124
+    },
+    {
+      "name": "wob_5x6",
+      "start": 125,
+      "end": 149
+    },
+    {
+      "name": "wob_7x6",
+      "start": 150,
+      "end": 174
+    },
+    {
+      "name": "wob_8x6",
+      "start": 175,
+      "end": 199
+    }
+  ]
+}

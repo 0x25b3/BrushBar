@@ -40,7 +40,12 @@ Open the BUSY Bar's web page, go to **Apps** and choose **BrushBar**:
 - **Brushing time**: 2 or 3 minutes.
 - **A streak day needs**: 2 brushings (morning and evening) or 1 brushing.
 - **Sound**: chimes, jingle and the tooth fairy on or off.
-- **Theme**: Classic. More are planned.
+- **Theme**: how the mouth looks and sounds:
+  - *Classic*
+  - *Pearly white*: very white teeth inside a mouth, with the throat and the tongue behind them
+  - *Golden grills*: gold teeth with diamonds, and coins at the end
+  - *Pirate*: ugly, ugly teeth and a ship sailing by behind them
+  - *Piano*: the teeth are piano keys, and each quarter plays the next chord
 
 Without any named profile, BrushBar runs as "Guest" and the back screen explains where to add names.
 

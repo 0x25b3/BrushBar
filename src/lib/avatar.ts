@@ -3,7 +3,7 @@
  * any color from the settings works.
  */
 
-import { Bitmap, shade } from "./bitmap.ts";
+import { Bitmap, lighten, shade } from "./bitmap.ts";
 
 const TOOTH = [
   ".###...###.",
@@ -22,16 +22,6 @@ const TOOTH = [
 
 export const AVATAR_WIDTH = 11;
 export const AVATAR_HEIGHT = TOOTH.length;
-
-/** Mixes an #RRGGBB(AA) color towards white by `t` (0…1). */
-export function lighten(c: string, t: number): string {
-  const ch = (i: number) => {
-    const v = parseInt(c.slice(i, i + 2), 16);
-    const out = Math.round(v + (255 - v) * t);
-    return (out < 16 ? "0" : "") + out.toString(16).toUpperCase();
-  };
-  return `#${ch(1)}${ch(3)}${ch(5)}`;
-}
 
 export function avatar(color: string): Bitmap {
   const b = new Bitmap(AVATAR_WIDTH, AVATAR_HEIGHT);

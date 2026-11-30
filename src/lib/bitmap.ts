@@ -100,3 +100,13 @@ export function shade(c: string, f: number): string {
   };
   return `#${ch(1)}${ch(3)}${ch(5)}`;
 }
+
+/** Mixes an #RRGGBB(AA) color towards white by `t` (0…1). Returns #RRGGBB. */
+export function lighten(c: string, t: number): string {
+  const ch = (i: number) => {
+    const v = parseInt(c.slice(i, i + 2), 16);
+    const out = Math.round(v + (255 - v) * t);
+    return (out < 16 ? "0" : "") + out.toString(16).toUpperCase();
+  };
+  return `#${ch(1)}${ch(3)}${ch(5)}`;
+}
