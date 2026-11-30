@@ -18,7 +18,8 @@ browser. The project started from `npm create @busy-app/app`; `AGENTS.md` holds 
 npm install
 npm test                 # unit tests of the pure logic (node --test, no extra dependencies)
 npm run typecheck
-npm run build            # dist/io.github.0x25b3.brushbar.tgz
+npm run build            # dist/io.github.0x25b3.brushbar.tgz, as the catalog builds it
+npm run build:bar        # the same, archived without macOS file metadata: use this to install from a Mac
 npm run app:install      # upload and install on the bar over USB
 npm run app:run          # start it there
 npm run sfx              # synthesize src/sounds/*.snd
@@ -161,9 +162,12 @@ checks that every asset a theme names exists and that every theme draws correctl
 - Settings are read with `GET /api/apps/settings?app_id=…`; the template's `loadValues()` read a global the
   firmware does not provide.
 - `DELETE /api/audio/play` answers 410 when nothing is playing; that is not an error here.
-- Stop the app before installing a new build on a real bar (`npm run app:stop && npm run app:install`). Installing
-  over the running app sometimes failed with "did not install" and left a half-copied `/ext/user_assets/<id>/`
-  (only `animations/`) behind, which made every later install fail until it was removed.
+- To install from a Mac, build with `npm run build:bar`, not `npm run build`. busy-cli archives with the system `tar`,
+  which on macOS stores each file's extended attributes (the protected `com.apple.provenance` among them); the bar
+  unpacked those as `._*` files beside the app's own. `scripts/build-bar.mjs` archives without them. Stop the app
+  before installing (`npm run app:stop`): installing over a running build sometimes stopped halfway and left a
+  `/ext/user_assets/<id>/` with only `animations/` in it, which blocked every later install until it was removed.
+  The catalog builds on Linux with busy-cli itself and is not affected.
 - The local UTC offset comes from `GET /api/time`, falling back to `Date#getTimezoneOffset()`.
 
 ## Releasing

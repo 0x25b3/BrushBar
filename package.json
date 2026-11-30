@@ -15,7 +15,8 @@
     "test": "node --test test/*.test.ts",
     "sfx": "node scripts/sfx.mjs",
     "art": "python3 scripts/build-art.py",
-    "art:placeholder": "python3 art/make_placeholder.py"
+    "art:placeholder": "python3 art/make_placeholder.py",
+    "build:bar": "node scripts/build-bar.mjs"
   },
   "engines": {
     "node": ">=24 <26"
