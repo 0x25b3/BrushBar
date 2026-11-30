@@ -4,7 +4,8 @@
  * Front: the profile's tooth in its color, the name and the streak, and a hint to press Start.
  * Back: all profiles with the selected one highlighted, the last seven days as morning/evening dots, the controls.
  *
- * Wheel: next/previous profile. Start or OK: brush. Long OK on a child profile: the tooth tracker. Back: quit.
+ * Wheel: next/previous profile. Start: brush. OK on a child profile: the tooth tracker (OK on an adult profile has
+ * nothing else to open, so it brushes too). Back: quit.
  */
 
 import { avatar } from "../lib/avatar.ts";
@@ -97,7 +98,7 @@ export function picker(ctx: Context): Screen {
     elements.push(backText("b_best", `Best ${days(Math.max(data.best, streak))}`, "small", 72, 41, { color: GRAY }));
     const child = p.kind === "child";
     const turn = ctx.settings.profiles.length > 1 ? "WHEEL profile" : "";
-    elements.push(...legend([`START brush   ${turn}`.trim(), child ? "HOLD OK teeth   BACK quit" : "BACK quit"]));
+    elements.push(...legend([`START brush   ${turn}`.trim(), child ? "OK teeth   BACK quit" : "BACK quit"]));
     return elements;
   }
 
@@ -114,10 +115,12 @@ export function picker(ctx: Context): Screen {
         ctx.selected = (ctx.selected + e.delta + count) % count;
         ctx.audio.play(ctx.theme.sounds.tick);
         draw();
-      } else if ((e.key === "start" || e.key === "ok") && e.action === "short") {
+      } else if (e.key === "start" && e.action === "short") {
         ctx.go("session");
-      } else if (e.key === "ok" && e.action === "long" && currentProfile(ctx).kind === "child") {
-        ctx.go("tracker");
+      } else if (e.key === "ok" && (e.action === "short" || e.action === "long")) {
+        // The wheel press opens what belongs to the profile: a child's teeth. A long press does the same, so holding
+        // never starts a session by surprise.
+        ctx.go(currentProfile(ctx).kind === "child" ? "tracker" : "session");
       } else if (e.key === "back" && e.action === "short") {
         ctx.quit();
       }

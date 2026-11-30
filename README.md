@@ -14,8 +14,8 @@ A two-minute toothbrush timer for the whole family. The front of the BUSY Bar sh
 
 **Profiles**
 - **Wheel**: next or previous profile
-- **Start** or **wheel press**: start brushing
-- **Hold the wheel press** on a child profile: open the tooth tracker
+- **Start**: start brushing
+- **Wheel press**: on a child profile, open the tooth tracker; on an adult profile, start brushing
 - **Back**: quit
 
 **Brushing**
