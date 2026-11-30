@@ -1,8 +1,8 @@
 {
   "name": "brushbar",
   "private": true,
-  "version": "0.1.0",
-  "description": "Two-minute toothbrush timer for the whole family, with streaks and a baby-tooth tracker.",
+  "version": "1.0.0",
+  "description": "Two-minute toothbrush timer for the family: a mouth chart, streaks, a tooth tracker and eight themes.",
   "author": "0x25b3",
   "type": "module",
   "scripts": {

@@ -2,8 +2,8 @@
   "format_version": 1,
   "id": "io.github.0x25b3.brushbar",
   "name": "BrushBar",
-  "version": "0.1.0",
-  "api_version": "27.16.0",
-  "description": "Two-minute toothbrush timer for the whole family, with streaks and a baby-tooth tracker.",
+  "version": "1.0.0",
+  "api_version": "27.15.0",
+  "description": "Two-minute toothbrush timer for the family: a mouth chart, streaks, a tooth tracker and eight themes.",
   "author": "0x25b3"
 }

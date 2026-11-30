@@ -1,8 +1,8 @@
 {
-  "category": "clocks",
-  "short_description": "Two-minute toothbrush timer for the whole family, with streaks and a baby-tooth tracker.",
+  "category": "productivity",
+  "short_description": "Two-minute toothbrush timer for the family: a mouth chart, streaks, a tooth tracker and eight themes.",
   "description": "@CATALOG.md",
-  "changelog": "First release: a brushing timer with a chart of the mouth, four profiles with streaks, a baby-tooth tracker for children, and eight themes to switch with the wheel while brushing: Pearly white, Golden grills, Pirate, Piano, Princess, Toy blocks, Flower garden and Christmas.",
+  "changelog": "First release: a two-minute brushing timer with a chart of the mouth, up to four profiles with streaks, a tooth tracker for children (baby teeth and six-year molars), and eight themes to switch with the wheel while brushing: Pearly white, Toy blocks, Princess, Pirate, Golden grills, Piano, Flower garden and Christmas.",
   "screenshots": [
     "screenshots/front-1.png",
     "screenshots/front-9.png",
