@@ -11,7 +11,7 @@
 import { avatar } from "../lib/avatar.ts";
 import { currentStreak, week } from "../lib/streak.ts";
 import type { Element } from "../ui/display.ts";
-import { backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
+import { backText, currentProfile, legend, useProfileTheme, type Context, type InputEvent, type Screen } from "./context.ts";
 
 const WHITE = "#FFFFFFFF";
 const GRAY = "#8A8F9CFF";
@@ -113,6 +113,7 @@ export function picker(ctx: Context): Screen {
       if (e.key === "encoder") {
         if (count < 2) return;
         ctx.selected = (ctx.selected + e.delta + count) % count;
+        useProfileTheme(ctx);
         ctx.audio.play(ctx.theme.sounds.tick);
         draw();
       } else if (e.key === "start" && e.action === "short") {

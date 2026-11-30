@@ -12,7 +12,7 @@ import manifest from "./appmeta/manifest.json";
 import { parseSettings } from "./lib/settings.ts";
 import { createStore } from "./lib/store.ts";
 import { theme } from "./lib/theme.ts";
-import type { Context, Screen, ScreenName } from "./screens/context.ts";
+import { useProfileTheme, type Context, type Screen, type ScreenName } from "./screens/context.ts";
 import { picker } from "./screens/picker.ts";
 import { session } from "./screens/session.ts";
 import { tracker } from "./screens/tracker.ts";
@@ -96,6 +96,7 @@ function main(): void {
         try {
           current?.exit();
           if (name === "picker" && current) refreshOffset();
+          useProfileTheme(ctx);
           current = SCREENS[name](ctx);
           current.enter();
         } catch (err) {

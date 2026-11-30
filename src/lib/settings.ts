@@ -23,6 +23,30 @@ export interface Profile {
 export const THEMES = ["classic", "pearly", "gold", "pirate", "piano"] as const;
 export type ThemeId = (typeof THEMES)[number];
 
+/** Short names, as the back display shows them. */
+export const THEME_NAMES: Record<ThemeId, string> = {
+  classic: "Classic",
+  pearly: "Pearly white",
+  gold: "Golden grills",
+  pirate: "Pirate",
+  piano: "Piano",
+};
+
+export function isThemeId(v: unknown): v is ThemeId {
+  return (THEMES as readonly unknown[]).includes(v);
+}
+
+/** A profile's theme: the one it chose with the wheel, else the theme from the settings page. */
+export function profileTheme(chosen: unknown, fallback: ThemeId): ThemeId {
+  return isThemeId(chosen) ? chosen : fallback;
+}
+
+/** The theme `delta` steps away, wrapping around. */
+export function nextTheme(id: ThemeId, delta: number): ThemeId {
+  const i = THEMES.indexOf(id);
+  return THEMES[(((i + delta) % THEMES.length) + THEMES.length) % THEMES.length]!;
+}
+
 export interface Settings {
   /** The profiles with a name, in slot order. Never empty: without any, there is one guest profile. */
   profiles: Profile[];
@@ -108,6 +132,6 @@ export function parseSettings(raw: unknown): Settings {
     minutes: values.minutes === "3" ? 3 : 2,
     streakRule: values.streak_rule === "1" ? 1 : 2,
     sound: typeof values.sound === "boolean" ? values.sound : true,
-    theme: (THEMES as readonly unknown[]).includes(values.theme) ? (values.theme as ThemeId) : "classic",
+    theme: isThemeId(values.theme) ? values.theme : "classic",
   };
 }

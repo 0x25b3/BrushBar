@@ -6,14 +6,17 @@
  * Back: the time left in big digits, the quarter to brush, the profile, the controls.
  *
  * One timer, set to the next whole second of the session: the chart is redrawn at most once a second, and only the
- * elements that changed are sent. Start/OK: pause and resume. Back: stop without credit.
+ * elements that changed are sent. Start/OK: pause and resume. Wheel: switch the theme (kept for the profile). Back:
+ * stop without credit.
  */
 
 import { chart, QUARTER_NAMES, type Quarter } from "../lib/chart.ts";
 import { brushChart, type BrushChart } from "../lib/chartImage.ts";
 import { slotAt, MORNING } from "../lib/dates.ts";
 import { nextChangeIn, startSession, togglePause, view, type Session, type SessionView } from "../lib/session.ts";
+import { nextTheme, THEME_NAMES } from "../lib/settings.ts";
 import { counts, credit, currentStreak } from "../lib/streak.ts";
+import { theme } from "../lib/theme.ts";
 import type { Element } from "../ui/display.ts";
 import { BACK_MID, backgroundElements, backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
 
@@ -21,6 +24,8 @@ import { BACK_MID, backgroundElements, backText, currentProfile, legend, type Co
 const SPARKLE_AT: Record<Quarter, [number, number]> = { 0: [0, 0], 1: [36, 0], 2: [36, 8], 3: [0, 8] };
 /** Length of the celebration's "burst" section (40 frames at 25 fps), then it glows. */
 const BURST_MS = 1600;
+/** Wheel clicks closer together than this switch the theme once: a full redraw costs a few hundred ms on the bar. */
+const THEME_SETTLE_MS = 150;
 /** After a finished session, back to the profiles if nobody presses anything. */
 const IDLE_RETURN_MS = 45_000;
 
@@ -56,12 +61,28 @@ export function session(ctx: Context): Screen {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let after: ReturnType<typeof setTimeout> | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
+  let switching: ReturnType<typeof setTimeout> | undefined;
+  /** The theme the wheel has turned to, applied once the wheel rests. */
+  let wanted = ctx.theme.id;
 
   function clearTimers(): void {
     if (timer !== undefined) clearTimeout(timer);
     if (after !== undefined) clearTimeout(after);
     if (idle !== undefined) clearTimeout(idle);
-    timer = after = idle = undefined;
+    if (switching !== undefined) clearTimeout(switching);
+    timer = after = idle = switching = undefined;
+  }
+
+  /** Puts on the theme the wheel turned to, remembers it for the profile, and redraws everything in it. */
+  function applyTheme(): void {
+    switching = undefined;
+    if (wanted === ctx.theme.id) return;
+    ctx.theme = theme(wanted);
+    ctx.store.set(profile.slot, { ...ctx.store.get(profile.slot), theme: wanted });
+    live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
+    xpm = "";
+    ctx.audio.play(ctx.theme.sounds.tick);
+    if (last) draw(last);
   }
 
   function front(v: SessionView): Element[] {
@@ -88,6 +109,7 @@ export function session(ctx: Context): Screen {
   function back(v: SessionView): Element[] {
     const state = v.phase === "countin" ? "GET READY" : v.phase === "done" ? "DONE" : v.paused ? "PAUSED" : "BRUSHING";
     const elements: Element[] = [backText("b_who", `${profile.name.toUpperCase()}  -  ${state}`, "small", 4, 2, { color: "#9A9A9AFF" })];
+    const wheel = `WHEEL theme: ${THEME_NAMES[ctx.theme.id]}`;
     // The time left in big digits. A firmware countdown element would update itself, but it only draws in a small
     // font; the chart is redrawn every second anyway, so the time rides along in the same request.
     if (v.phase === "done") {
@@ -95,13 +117,13 @@ export function session(ctx: Context): Screen {
       const [one, two] = result?.lines ?? ["", ""];
       elements.push(backText("b_q1", one || " ", "bold", BACK_MID, 33, { align: "top_mid" }));
       elements.push(backText("b_q2", two || " ", "small", BACK_MID, 45, { align: "top_mid" }));
-      elements.push(...legend(["START brush again", "BACK profiles"]));
+      elements.push(...legend(["START again   BACK profiles", wheel]));
       return elements;
     }
     elements.push(backText("b_time", clock(v.remainingMs), "extra_large", BACK_MID, 13, { align: "top_mid" }));
     elements.push(backText("b_q1", QUARTER_NAMES[v.quarter], "bold", BACK_MID, 33, { align: "top_mid" }));
     elements.push(backText("b_q2", "outside and inside", "small", BACK_MID, 45, { align: "top_mid" }));
-    elements.push(...legend([v.paused ? "START go on" : "START pause", "BACK stop"]));
+    elements.push(...legend([v.paused ? "START go on   BACK stop" : "START pause   BACK stop", wheel]));
     return elements;
   }
 
@@ -181,6 +203,10 @@ export function session(ctx: Context): Screen {
         timer = undefined;
         s = togglePause(s, ctx.now());
         tick();
+      } else if (e.key === "encoder") {
+        wanted = nextTheme(wanted, e.delta);
+        if (switching !== undefined) clearTimeout(switching);
+        switching = setTimeout(applyTheme, THEME_SETTLE_MS);
       } else if (e.key === "back" && e.action === "short") {
         ctx.go("picker");
       }

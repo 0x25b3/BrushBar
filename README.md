@@ -20,6 +20,7 @@ A two-minute toothbrush timer for the whole family. The front of the BUSY Bar sh
 
 **Brushing**
 - **Start** or **wheel press**: pause or go on
+- **Wheel**: switch the theme, right away; each profile keeps its own
 - **Back**: stop without counting the session
 
 **Tooth tracker** (child profiles)
@@ -40,7 +41,7 @@ Open the BUSY Bar's web page, go to **Apps** and choose **BrushBar**:
 - **Brushing time**: 2 or 3 minutes.
 - **A streak day needs**: 2 brushings (morning and evening) or 1 brushing.
 - **Sound**: chimes, jingle and the tooth fairy on or off.
-- **Theme**: how the mouth looks and sounds:
+- **Theme**: how the mouth looks and sounds, for profiles that have not picked their own with the wheel:
   - *Classic*
   - *Pearly white*: very white teeth inside a mouth, with the throat and the tongue behind them
   - *Golden grills*: gold teeth with diamonds, and coins at the end

@@ -1,13 +1,14 @@
 /**
  * The app's own data, kept on the bar in `localStorage` under one key:
  *
- *   { v: 1, p: { "1": { slots, streak, streakDay, best, teeth, lost, undo }, … } }
+ *   { v: 1, p: { "1": { slots, streak, streakDay, best, teeth, lost, undo, theme }, … } }
  *
  * Profiles are keyed by their settings slot (1–4), so renaming a profile keeps its streak and teeth. Every
  * `setItem` rewrites the whole store to flash, so changes are written once things have been quiet for a few seconds,
  * and right away when the app quits.
  */
 
+import { isThemeId, type ThemeId } from "./settings.ts";
 import { emptyStreak, HISTORY_DAYS, type StreakState } from "./streak.ts";
 import { emptyTeeth, isToothState, normalizeTeeth, type TeethState, type Undo } from "./teeth.ts";
 
@@ -15,7 +16,11 @@ export const STORAGE_KEY = "brushbar";
 export const DATA_VERSION = 1;
 export const SAVE_DELAY_MS = 3000;
 
-export type ProfileData = StreakState & TeethState;
+export type ProfileData = StreakState &
+  TeethState & {
+    /** The theme chosen with the wheel while brushing; null: the settings page's theme. */
+    theme: ThemeId | null;
+  };
 
 export interface AppData {
   v: typeof DATA_VERSION;
@@ -24,7 +29,7 @@ export interface AppData {
 }
 
 export function emptyProfile(): ProfileData {
-  return { ...emptyStreak(), ...emptyTeeth() };
+  return { ...emptyStreak(), ...emptyTeeth(), theme: null };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -59,6 +64,7 @@ export function parseProfile(v: unknown): ProfileData {
     for (const [fdi, date] of Object.entries(v.lost)) if (/^[5-8][1-5]$/.test(fdi) && isDate(date)) p.lost[fdi] = date;
   }
   p.undo = parseUndo(v.undo);
+  p.theme = isThemeId(v.theme) ? v.theme : null;
   return p;
 }
 

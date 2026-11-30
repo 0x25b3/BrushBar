@@ -139,3 +139,10 @@ test("a failing storage is reported, not thrown", () => {
   store.flush();
   assert.equal(errors.length, 2);
 });
+
+test("a profile's chosen theme is kept; an unknown one is dropped", () => {
+  const data = parseData(JSON.stringify({ v: 1, p: { "1": { theme: "pirate" }, "2": { theme: "disco" } } }));
+  assert.equal(data.p["1"]!.theme, "pirate");
+  assert.equal(data.p["2"]!.theme, null);
+  assert.equal(emptyProfile().theme, null);
+});

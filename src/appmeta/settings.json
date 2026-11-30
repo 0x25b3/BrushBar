@@ -183,7 +183,7 @@
     "theme": {
       "type": "enum",
       "label": "Theme",
-      "description": "How the mouth looks and sounds.",
+      "description": "How the mouth looks and sounds. Turning the wheel while brushing changes a profile's theme; that choice stays with the profile.",
       "default": "classic",
       "options": [
         {
