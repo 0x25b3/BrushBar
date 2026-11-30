@@ -70,6 +70,36 @@ function drawGums(b: Bitmap, pal: Palette, progress: number): void {
   b.rect(0, LOWER_GUM_Y, filled, 1, pal.progress);
 }
 
+/**
+ * A quarter's plaque packed into 16 bits per pixel (x | y << 7 | dark << 11), in the order it disappears. Objects
+ * would cost the bar's small heap dozens of bytes each.
+ */
+export type QuarterPlaque = Uint16Array;
+
+const DARK_BIT = 2048;
+
+/** The last plaque worked out, by chart, teeth and style: it takes a few hundred ms on the bar. */
+let plaqueCache: { key: string; plaque: QuarterPlaque[] } | null = null;
+
+/** The plaque of all four quarters for a session's chart. Deterministic, so it is kept for the next session. */
+export function sessionPlaque(c: Chart, teeth: string | null, style: StyleId = "pearly"): QuarterPlaque[] {
+  const key = `${c.dentition}|${style}|${teeth ?? ""}`;
+  if (plaqueCache?.key === key) return plaqueCache.plaque;
+  const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) =>
+    Uint16Array.from(plaqueFor(c, q, teeth, style), (p) => p.x | (p.y << 7) | (p.dark ? DARK_BIT : 0)),
+  );
+  plaqueCache = { key, plaque };
+  return plaque;
+}
+
+/**
+ * Frames with the same key share one full drawing; between them only plaque and progress change. A new key (another
+ * phase or quarter) means a full redraw, which is slow on the bar: worth preparing ahead of time.
+ */
+export function frameKey(f: BrushFrame): string {
+  return f.phase === "brushing" ? `q${f.quarter}` : f.phase;
+}
+
 function look(f: BrushFrame, q: Quarter): Look {
   if (f.phase === "done" || (f.phase === "brushing" && q < f.quarter)) return "clean";
   if (f.phase === "brushing" && q === f.quarter) return "active";
@@ -91,10 +121,15 @@ export interface BrushChart {
  * A full redraw happens only when the quarter or phase changes. In between, plaque pixels that are brushed away get
  * the tooth back from a saved copy of the plain teeth, and the progress row is redrawn when it grows.
  */
-export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId: StyleId = "pearly"): BrushChart {
+export function brushChart(
+  c: Chart,
+  teeth: string | null,
+  pal: Palette,
+  styleId: StyleId = "pearly",
+  plaque: QuarterPlaque[] = sessionPlaque(c, teeth, styleId),
+): BrushChart {
   const style = STYLES[styleId];
   const b = new Bitmap(WIDTH, HEIGHT);
-  const plaque = ([0, 1, 2, 3] as Quarter[]).map((q) => plaqueFor(c, q, teeth, styleId));
   const light = b.color(pal.plaque);
   const dark = b.color(pal.plaqueDark);
   const solid = new Set((style.solid?.(pal) ?? []).map((color) => b.color(color)));
@@ -106,7 +141,7 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId
   const goneOf = (f: BrushFrame) => (f.phase === "brushing" ? Math.floor(f.quarterProgress * plaque[f.quarter]!.length) : 0);
 
   function full(f: BrushFrame): void {
-    b.rect(0, 0, WIDTH, HEIGHT, "none");
+    b.clear();
     drawGums(b, pal, f.progress);
     for (const t of c.teeth) {
       const box = style.box(t, stateOf(teeth, t), c.dentition);
@@ -122,11 +157,13 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId
       if (l === "clean") continue;
       const list = plaque[q]!;
       for (let i = l === "active" ? goneOf(f) : 0; i < list.length; i++) {
-        const p = list[i]!;
+        const v = list[i]!;
+        const x = v & 127;
+        const y = (v >> 7) & 15;
         // Plaque sits on teeth only: not in a chipped corner, not on a black key.
-        const under = plain[p.y * WIDTH + p.x]!;
+        const under = plain[y * WIDTH + x]!;
         if (under === 0 || solid.has(under)) continue;
-        b.put(p.x, p.y, p.dark ? dark : light);
+        b.put(x, y, v & DARK_BIT ? dark : light);
       }
     }
   }
@@ -134,7 +171,7 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId
   return {
     bitmap: b,
     update(f) {
-      const key = f.phase === "brushing" ? `q${f.quarter}` : f.phase;
+      const key = frameKey(f);
       const gone = goneOf(f);
       const filled = filledOf(f);
       if (!drawn || drawn.key !== key || gone < drawn.gone) {
@@ -146,8 +183,9 @@ export function brushChart(c: Chart, teeth: string | null, pal: Palette, styleId
       if (gone > drawn.gone) {
         const list = plaque[f.quarter]!;
         for (let i = drawn.gone; i < gone; i++) {
-          const p = list[i]!;
-          b.put(p.x, p.y, plain[p.y * WIDTH + p.x]!);
+          const x = list[i]! & 127;
+          const y = (list[i]! >> 7) & 15;
+          b.put(x, y, plain[y * WIDTH + x]!);
         }
         changed = true;
       }

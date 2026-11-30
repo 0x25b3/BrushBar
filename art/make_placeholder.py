@@ -389,13 +389,30 @@ def gold() -> None:
 
 
 def pirate() -> None:
-    foam = [rgba("#DDF6FF"), rgba("#9ADCF0"), rgba("#5AB0D0")]
+    white, foam, rim = rgba("#FFFFFF"), rgba("#C8F0FF"), rgba("#5AB0D0")
 
-    def bubble(c: Canvas, x: int, y: int, age: int) -> None:
-        if age < 14:
-            c.set(x, y + 3 - age // 3, fade(foam[age % 3], 1 - age / 16))
+    def scrub(c: Canvas, x: int, y: int, age: int) -> None:
+        """Soap foam on the teeth: a bubble swells, shines and pops into specks; now and then a gold glint."""
+        if (x + y) % 3 == 0:
+            life = [1, 2, 3, 3, 2, 1]
+            if age < len(life):
+                star8(c, x, y, life[age], white, GOLD_ARM, GOLD_TIP)
+            return
+        if age < 2:
+            c.set(x, y, foam)
+        elif age < 6:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                c.set(x + dx, y + dy, foam)
+            c.set(x, y, white)
+        elif age < 11:
+            # A round bubble, 3×3 with a hollow middle and a shine in the top right.
+            for dx, dy in ((-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)):
+                c.set(x + dx, y + dy, rim if (dx, dy) != (1, -1) else white)
+        elif age < 14:
+            for dx, dy in ((-2, -1), (2, -1), (-1, 2), (1, 2), (0, -2)):
+                c.set(x + dx, y + dy, fade(foam, 1 - (age - 11) / 3))
 
-    sparkle = glints_loop(36, 8, 14, 41, bubble, rows=[3, 4, 5, 6])
+    sparkle = glints_loop(36, 8, 12, 41, scrub, rows=[2, 3, 4, 5])
     save_animation("pirate", "sparkle", sparkle, [("sparkle", 0, len(sparkle) - 1)])
     burst = fountain(26, 42, lambda c, x, y, kind, t, left: coin(c, x, y, t + kind) if left > 0.5 else c.set(x, y, fade(GOLD_ARM, left)), spread=2.8)
     life = [1, 2, 2, 3, 3, 2, 1]

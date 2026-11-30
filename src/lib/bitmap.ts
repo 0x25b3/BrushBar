@@ -12,6 +12,7 @@ export const TRANSPARENT = "none";
 const MAX_COLORS = 32;
 /** One character per pixel; index 0 is '.', then letters. */
 const CHARS = ".abcdefghijklmnopqrstuvwxyzABCDEF";
+const CODES = Array.from(CHARS, (c) => c.charCodeAt(0));
 
 export class Bitmap {
   readonly width: number;
@@ -63,6 +64,12 @@ export class Bitmap {
     return this.colors[this.pixels[y * this.width + x]!]!;
   }
 
+  /** Makes every pixel transparent, at once. */
+  clear(): void {
+    this.pixels.fill(0);
+    this.rows.fill(null);
+  }
+
   rect(x: number, y: number, w: number, h: number, c: string): void {
     const index = this.color(c);
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.put(i, j, index);
@@ -75,9 +82,11 @@ export class Bitmap {
   private row(y: number): string {
     const cached = this.rows[y];
     if (cached != null) return cached;
-    let text = "";
+    // One native call per row: building the text a character at a time is slow on the bar.
+    const codes = new Array<number>(this.width);
     const from = y * this.width;
-    for (let x = 0; x < this.width; x++) text += CHARS[this.pixels[from + x]!];
+    for (let x = 0; x < this.width; x++) codes[x] = CODES[this.pixels[from + x]!]!;
+    const text = String.fromCharCode.apply(null, codes);
     this.rows[y] = text;
     return text;
   }

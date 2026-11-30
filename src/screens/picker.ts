@@ -12,6 +12,10 @@ import { avatar } from "../lib/avatar.ts";
 import { currentStreak, week } from "../lib/streak.ts";
 import type { Element } from "../ui/display.ts";
 import { backText, currentProfile, legend, useProfileTheme, type Context, type InputEvent, type Screen } from "./context.ts";
+import { prepareSession } from "./session.ts";
+
+/** After this long without input, the picker prepares the selected profile's session in the background. */
+const PREPARE_AFTER_MS = 700;
 
 const WHITE = "#FFFFFFFF";
 const GRAY = "#8A8F9CFF";
@@ -102,8 +106,16 @@ export function picker(ctx: Context): Screen {
     return elements;
   }
 
+  let preparing: ReturnType<typeof setTimeout> | undefined;
+
   function draw(): void {
     ctx.display.show([...front(), ...back()]);
+    // Once the wheel rests, get the session ready: that work would otherwise delay the count-in.
+    if (preparing !== undefined) clearTimeout(preparing);
+    preparing = setTimeout(() => {
+      preparing = undefined;
+      prepareSession(ctx);
+    }, PREPARE_AFTER_MS);
   }
 
   return {
@@ -127,7 +139,8 @@ export function picker(ctx: Context): Screen {
       }
     },
     exit() {
-      // Nothing running: the picker only draws on input.
+      if (preparing !== undefined) clearTimeout(preparing);
+      preparing = undefined;
     },
   };
 }

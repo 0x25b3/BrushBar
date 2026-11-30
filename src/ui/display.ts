@@ -21,12 +21,22 @@ export interface Display {
   idle(): Promise<void>;
   /** Removes everything the app drew. */
   clear(): Promise<void>;
+  /**
+   * How long a draw takes to reach the screen, ms, averaged over recent requests. Timed things draw this much
+   * early, so they appear on time.
+   */
+  latency(): number;
 }
+
+/** A first guess, before any request was timed. */
+const INITIAL_LATENCY_MS = 250;
+const MAX_LATENCY_MS = 600;
 
 export function createDisplay(app: string, report: (err: unknown) => void): Display {
   const shown = new Map<string, string>();
   let waiting: Element[] | null = null;
   let running: Promise<void> | null = null;
+  let latency = INITIAL_LATENCY_MS;
 
   async function apply(elements: Element[]): Promise<void> {
     const keys = new Map<string, string>();
@@ -35,8 +45,10 @@ export function createDisplay(app: string, report: (err: unknown) => void): Disp
     const gone: string[] = [];
     for (const id of shown.keys()) if (!keys.has(id)) gone.push(id);
     try {
+      const sent = Date.now();
       if (gone.length > 0) await displayClear(app, gone);
       if (changed.length > 0) await displayDraw(app, changed);
+      if (gone.length > 0 || changed.length > 0) latency = 0.7 * latency + 0.3 * Math.min(MAX_LATENCY_MS, Date.now() - sent);
     } catch (err) {
       // An element cannot change its type under the same id, and a clear of an id that is already gone fails:
       // start over from an empty screen.
@@ -73,6 +85,9 @@ export function createDisplay(app: string, report: (err: unknown) => void): Disp
     },
     async idle() {
       while (running) await running;
+    },
+    latency() {
+      return Math.round(latency);
     },
     async clear() {
       waiting = null;

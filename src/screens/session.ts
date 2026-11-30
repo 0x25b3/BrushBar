@@ -6,12 +6,14 @@
  * Back: the time left in big digits, the quarter to brush, the profile, the controls.
  *
  * One timer, set to the next whole second of the session: the chart is redrawn at most once a second, and only the
- * elements that changed are sent. Start/OK: pause and resume. Wheel: switch the theme (kept for the profile). Back:
+ * elements that changed are sent. Drawing a new phase or quarter from scratch takes a few hundred ms on the bar, so
+ * that chart is prepared a second ahead, and the clock starts only once the count-in is drawn: the 3-2-1, the start
+ * and every quarter change land on the second. Start/OK: pause and resume. Wheel: switch the theme (kept for the profile). Back:
  * stop without credit.
  */
 
 import { chart, QUARTER_NAMES, type Quarter } from "../lib/chart.ts";
-import { brushChart, type BrushChart } from "../lib/chartImage.ts";
+import { brushChart, frameKey, sessionPlaque, type BrushChart, type QuarterPlaque } from "../lib/chartImage.ts";
 import { slotAt, MORNING } from "../lib/dates.ts";
 import { nextChangeIn, startSession, togglePause, view, type Session, type SessionView } from "../lib/session.ts";
 import { nextTheme, THEME_NAMES } from "../lib/settings.ts";
@@ -45,32 +47,106 @@ interface Result {
   lines: [string, string];
 }
 
+/** A session's count-in, prepared ahead: its chart and XPM text, and what they were prepared for. */
+interface Warm {
+  key: string;
+  plaque: QuarterPlaque[];
+  live: BrushChart;
+  xpm: string;
+}
+
+let warm: Warm | null = null;
+
+function warmKey(ctx: Context): string {
+  const p = currentProfile(ctx);
+  return `${p.slot}|${p.kind}|${ctx.theme.id}|${p.kind === "child" ? ctx.store.get(p.slot).teeth : ""}|${ctx.settings.minutes}`;
+}
+
+function warmUp(ctx: Context): Warm {
+  const p = currentProfile(ctx);
+  const layout = chart(p.kind === "child" ? "baby" : "adult");
+  const teeth = p.kind === "child" ? ctx.store.get(p.slot).teeth : null;
+  const plaque = sessionPlaque(layout, teeth, ctx.theme.style);
+  const live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style, plaque);
+  live.update(view(startSession(ctx.settings.minutes * 60_000, 0), 0));
+  return { key: warmKey(ctx), plaque, live, xpm: live.bitmap.toXpm() };
+}
+
+/**
+ * Prepares the selected profile's session while the profile screen waits, so Start begins the count-in at once.
+ * Called by the picker when it has been idle for a moment; does nothing when it is already prepared.
+ */
+export function prepareSession(ctx: Context): void {
+  if (warm?.key !== warmKey(ctx)) warm = warmUp(ctx);
+}
+
 export function session(ctx: Context): Screen {
   const profile = currentProfile(ctx);
   const layout = chart(profile.kind === "child" ? "baby" : "adult");
   const teeth = profile.kind === "child" ? ctx.store.get(profile.slot).teeth : null;
   const totalMs = ctx.settings.minutes * 60_000;
 
-  let s: Session = startSession(totalMs, ctx.now());
+  /** Plaque positions for the current theme, shared by the live chart and the one prepared ahead. */
+  let plaque: QuarterPlaque[] = [];
   /** The chart, updated pixel by pixel; its XPM text is rebuilt only when a pixel changed. */
-  let live: BrushChart = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
+  let live: BrushChart;
   let xpm = "";
+  /** The chart of the next phase or quarter, drawn ahead of time, with the frame key it was drawn for. */
+  let ahead: { key: string; chart: BrushChart; xpm: string } | null = null;
+  let s: Session;
   let last: SessionView | null = null;
   let result: Result | null = null;
   let glowing = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let prep: ReturnType<typeof setTimeout> | undefined;
   let after: ReturnType<typeof setTimeout> | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let switching: ReturnType<typeof setTimeout> | undefined;
   /** The theme the wheel has turned to, applied once the wheel rests. */
   let wanted = ctx.theme.id;
+  /** Counts starts, so a start that is superseded (restart, exit) before the bar answers does nothing. */
+  let starts = 0;
+  let stopped = false;
+
+  const newChart = () => brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style, plaque);
+
+  /**
+   * Shows the count-in at once (with the chart the picker prepared, if any) and starts the clock only when the bar
+   * has drawn it, so "3" stays up a full second like "2" and "1".
+   */
+  function start(): void {
+    begin();
+    const first = view(s, s.startedAt);
+    last = first;
+    draw(first);
+    ctx.audio.play(ctx.theme.sounds.tick);
+    const shown = ++starts;
+    void ctx.display.idle().then(() => {
+      if (shown !== starts || stopped) return;
+      s = startSession(totalMs, ctx.now());
+      tick();
+    });
+  }
+
+  /** Draws the count-in's chart first (or takes the one the picker prepared), then sets the clock. */
+  function begin(): void {
+    const ready = warm?.key === warmKey(ctx) ? warm : warmUp(ctx);
+    // A chart is used by one session only: the next one is prepared fresh.
+    warm = null;
+    plaque = ready.plaque;
+    live = ready.live;
+    xpm = ready.xpm;
+    ahead = null;
+    s = startSession(totalMs, ctx.now());
+  }
 
   function clearTimers(): void {
     if (timer !== undefined) clearTimeout(timer);
+    if (prep !== undefined) clearTimeout(prep);
     if (after !== undefined) clearTimeout(after);
     if (idle !== undefined) clearTimeout(idle);
     if (switching !== undefined) clearTimeout(switching);
-    timer = after = idle = switching = undefined;
+    timer = prep = after = idle = switching = undefined;
   }
 
   /** Puts on the theme the wheel turned to, remembers it for the profile, and redraws everything in it. */
@@ -79,13 +155,20 @@ export function session(ctx: Context): Screen {
     if (wanted === ctx.theme.id) return;
     ctx.theme = theme(wanted);
     ctx.store.set(profile.slot, { ...ctx.store.get(profile.slot), theme: wanted });
-    live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
+    plaque = sessionPlaque(layout, teeth, ctx.theme.style);
+    live = newChart();
     xpm = "";
+    ahead = null;
     ctx.audio.play(ctx.theme.sounds.tick);
     if (last) draw(last);
   }
 
   function front(v: SessionView): Element[] {
+    if (ahead && ahead.key === frameKey(v)) {
+      live = ahead.chart;
+      xpm = ahead.xpm;
+      ahead = null;
+    }
     if (live.update(v) || !xpm) xpm = live.bitmap.toXpm();
     const elements: Element[] = [...backgroundElements(ctx), { id: "chart", type: "xpmbitmap", data: xpm, x: 0, y: 0, z_index: 1 }];
     if (v.phase === "countin") {
@@ -162,36 +245,57 @@ export function session(ctx: Context): Screen {
     }, IDLE_RETURN_MS);
   }
 
-  /** The session's heartbeat: works out the view, plays the cues, draws, and sets itself for the next second. */
+  /**
+   * The session's heartbeat: works out the view, plays the cues, draws, and sets itself for the next second. It runs
+   * ahead of the clock by the time a draw takes to reach the screen, and draws what will be true when it gets there.
+   */
   function tick(): void {
     timer = undefined;
-    const now = ctx.now();
-    const v = view(s, now);
+    const lead = ctx.display.latency();
+    const v = view(s, ctx.now() + lead);
     if (last && !v.paused) {
       if (v.phase === "countin" && v.countIn !== last.countIn) ctx.audio.play(ctx.theme.sounds.tick);
       if (v.phase === "brushing" && (last.phase === "countin" || v.quarter !== last.quarter)) ctx.audio.play(ctx.theme.sounds.quarter[v.quarter]);
     }
-    if (!last && v.phase === "countin") ctx.audio.play(ctx.theme.sounds.tick);
     if (v.phase === "done" && last?.phase !== "done") finish();
     last = v;
     draw(v);
-    const wait = nextChangeIn(s, now);
-    if (wait !== null) timer = setTimeout(tick, wait + 15);
+    // Measured after drawing, so the time the drawing took does not make the next tick late.
+    const wait = nextChangeIn(s, ctx.now() + lead);
+    if (wait === null) return;
+    timer = setTimeout(tick, wait + 15);
+    // When one of the next two seconds brings a new phase or quarter, draw that chart ahead of time: once this
+    // frame is on the screen, so the work cannot hold it up, and a second early, so it is ready in time.
+    const at = ctx.now() + lead + wait + 15;
+    const next = view(s, at);
+    const then = view(s, at + 1000);
+    const target = frameKey(next) !== frameKey(v) ? next : frameKey(then) !== frameKey(next) ? then : null;
+    if (target && ahead?.key !== frameKey(target)) {
+      void ctx.display.idle().then(() => {
+        if (stopped) return;
+        if (prep !== undefined) clearTimeout(prep);
+        prep = setTimeout(() => prepare(target), 0);
+      });
+    }
+  }
+
+  function prepare(f: SessionView): void {
+    prep = undefined;
+    if (stopped || ahead?.key === frameKey(f)) return;
+    const chartAhead = newChart();
+    chartAhead.update(f);
+    ahead = { key: frameKey(f), chart: chartAhead, xpm: chartAhead.bitmap.toXpm() };
   }
 
   function restart(): void {
     clearTimers();
-    s = startSession(totalMs, ctx.now());
-    live = brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style);
-    xpm = "";
-    last = null;
     result = null;
     glowing = false;
-    tick();
+    start();
   }
 
   return {
-    enter: tick,
+    enter: start,
     input(e: InputEvent) {
       const done = last?.phase === "done";
       if ((e.key === "start" || e.key === "ok") && e.action === "short") {
@@ -211,6 +315,10 @@ export function session(ctx: Context): Screen {
         ctx.go("picker");
       }
     },
-    exit: clearTimers,
+    exit() {
+      stopped = true;
+      starts++;
+      clearTimers();
+    },
   };
 }

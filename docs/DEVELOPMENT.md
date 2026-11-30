@@ -71,6 +71,11 @@ the firmware plays, and JavaScript sends what changes:
 - **Sparkles** over the quarter being brushed, the **celebration**, the **tooth fairy**, the **selection outline**
   and the **wobbling teeth** are `.anim` sections placed over the chart. One sparkle section serves all four
   quarters; outline and wobble have a section per tooth size.
+- **On time:** a full redraw of a new phase or quarter takes a few hundred ms on the bar, so it is never done on the
+  beat. The profile screen prepares the selected profile's count-in while it waits; the session draws the chart of
+  the next phase or quarter a second or two early, once the current frame is on the screen; and every tick runs
+  ahead of the clock by the measured time a draw takes to reach the screen (`Display.latency()`). The clock starts
+  when the bar has drawn "3". On a real bar the 3-2-1 lands within about 0.15 s of each second.
 - **The time left** on the back is a text element in big digits, sent with the per-second chart update. The firmware's
   `countdown` element would update itself, but it draws only in a small font.
 
