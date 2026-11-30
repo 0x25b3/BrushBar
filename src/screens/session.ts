@@ -8,8 +8,9 @@
  * One timer, set to the next whole second of the session: the chart is redrawn at most once a second, and only the
  * elements that changed are sent. Drawing a new phase or quarter from scratch takes a few hundred ms on the bar, so
  * that chart is prepared a second ahead, and the clock starts only once the count-in is drawn: the 3-2-1, the start
- * and every quarter change land on the second. Start/OK: pause and resume. Wheel: switch the theme (kept for the profile). Back:
- * stop without credit.
+ * and every quarter change land on the second.
+ *
+ * Start/OK: pause and resume. Wheel: switch the theme (kept for the profile). Back: stop without credit.
  */
 
 import { chart, QUARTER_NAMES, type Quarter } from "../lib/chart.ts";
@@ -20,7 +21,7 @@ import { nextTheme, THEME_NAMES } from "../lib/settings.ts";
 import { counts, credit, currentStreak } from "../lib/streak.ts";
 import { theme } from "../lib/theme.ts";
 import type { Element } from "../ui/display.ts";
-import { BACK_MID, backgroundElements, backText, currentProfile, legend, type Context, type InputEvent, type Screen } from "./context.ts";
+import { BACK_MID, backgroundElements, backText, currentProfile, days, legend, type Context, type InputEvent, type Screen } from "./context.ts";
 
 /** Where the 36×8 sparkle animation sits for each quarter. */
 const SPARKLE_AT: Record<Quarter, [number, number]> = { 0: [0, 0], 1: [36, 0], 2: [36, 8], 3: [0, 8] };
@@ -37,10 +38,6 @@ const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
 export function clock(ms: number): string {
   const s = Math.ceil(ms / 1000);
   return `${Math.floor(s / 60)}:${pad(s % 60)}`;
-}
-
-function days(n: number): string {
-  return n === 1 ? "1 day" : `${n} days`;
 }
 
 interface Result {
@@ -107,6 +104,8 @@ export function session(ctx: Context): Screen {
   /** Counts starts, so a start that is superseded (restart, exit) before the bar answers does nothing. */
   let starts = 0;
   let stopped = false;
+  /** False from Start until the bar has drawn "3": the clock is not running yet, so there is nothing to pause. */
+  let running = false;
 
   const newChart = () => brushChart(layout, teeth, ctx.theme.palette, ctx.theme.style, plaque);
 
@@ -121,9 +120,11 @@ export function session(ctx: Context): Screen {
     draw(first);
     ctx.audio.play(ctx.theme.sounds.tick);
     const shown = ++starts;
+    running = false;
     void ctx.display.idle().then(() => {
       if (shown !== starts || stopped) return;
       s = startSession(totalMs, ctx.now());
+      running = true;
       tick();
     });
   }
@@ -250,7 +251,9 @@ export function session(ctx: Context): Screen {
    * ahead of the clock by the time a draw takes to reach the screen, and draws what will be true when it gets there.
    */
   function tick(): void {
+    if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
+    if (stopped) return;
     const lead = ctx.display.latency();
     const v = view(s, ctx.now() + lead);
     if (last && !v.paused) {
@@ -303,8 +306,8 @@ export function session(ctx: Context): Screen {
           restart();
           return;
         }
-        if (timer !== undefined) clearTimeout(timer);
-        timer = undefined;
+        // In the moment between Start and the clock starting there is nothing to pause yet.
+        if (!running) return;
         s = togglePause(s, ctx.now());
         tick();
       } else if (e.key === "encoder") {

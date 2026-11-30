@@ -11,7 +11,7 @@
 import { avatar } from "../lib/avatar.ts";
 import { currentStreak, week } from "../lib/streak.ts";
 import type { Element } from "../ui/display.ts";
-import { backText, currentProfile, legend, useProfileTheme, type Context, type InputEvent, type Screen } from "./context.ts";
+import { backText, currentProfile, days, legend, useProfileTheme, type Context, type InputEvent, type Screen } from "./context.ts";
 import { prepareSession } from "./session.ts";
 
 /** After this long without input, the picker prepares the selected profile's session in the background. */
@@ -19,10 +19,6 @@ const PREPARE_AFTER_MS = 700;
 
 const WHITE = "#FFFFFFFF";
 const GRAY = "#8A8F9CFF";
-
-function days(n: number): string {
-  return n === 1 ? "1 day" : `${n} days`;
-}
 
 /** A small "press Start" triangle, 3×5. */
 const PLAY_XPM = ["! XPM2", "3 5 2 1", ". c none", "a c #2FD67A", "a..", "aa.", "aaa", "aa.", "a.."].join("\n");

@@ -38,20 +38,6 @@ export function isMolarSlot(slot: number): boolean {
   return slot >= BABY_TEETH;
 }
 
-export const STATE_NAMES: Record<ToothState, string> = {
-  p: "present",
-  w: "wobbly",
-  l: "lost",
-  a: "adult tooth in",
-};
-
-export const MOLAR_STATE_NAMES: Record<ToothState, string> = {
-  p: "in",
-  w: "coming in",
-  l: "not here yet",
-  a: "in",
-};
-
 export interface Undo {
   /** Slot of the tooth that changed (see `Tooth.slot`). */
   i: number;

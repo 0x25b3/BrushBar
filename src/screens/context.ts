@@ -54,10 +54,13 @@ export function backText(id: string, text: string, font: string, x: number, y: n
   return { id, type: "text", text, font, x, y, display: "back", color: "#FFFFFFFF", ...extra };
 }
 
-/** Width of the back display that apps draw on, left of the status bar. */
-export const BACK_WIDTH = 148;
-/** Horizontal middle of that area. */
+/** Horizontal middle of the back display's area left of the status bar (148 px wide). */
 export const BACK_MID = 74;
+
+/** "1 day", "7 days". */
+export function days(n: number): string {
+  return n === 1 ? "1 day" : `${n} days`;
+}
 
 /** Two-line control legend at the bottom of the back display, the same place on every screen. */
 export function legend(lines: [string, string]): Element[] {

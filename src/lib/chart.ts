@@ -23,7 +23,6 @@ export const LOWER_TEETH_BOTTOM_Y = 14;
 
 /** Screen quarters in brushing order: clockwise on screen, starting top left. */
 export type Quarter = 0 | 1 | 2 | 3;
-export const QUARTERS: readonly Quarter[] = [0, 1, 2, 3];
 export const QUARTER_NAMES = ["Top left", "Top right", "Bottom right", "Bottom left"] as const;
 
 /**

@@ -42,10 +42,6 @@ export function startSession(totalMs: number, now: number): Session {
   return { totalMs, startedAt: now, pausedAt: null, pausedMs: 0 };
 }
 
-export function isPaused(s: Session): boolean {
-  return s.pausedAt !== null;
-}
-
 /** Pauses a running session; a paused or finished one is returned unchanged. */
 export function pause(s: Session, now: number): Session {
   if (s.pausedAt !== null || view(s, now).phase === "done") return s;

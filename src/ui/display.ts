@@ -15,12 +15,8 @@ export type Element = Record<string, unknown> & { id: string };
 export interface Display {
   /** Shows exactly these elements (front and back). Never throws; failures are reported. */
   show(elements: Element[]): void;
-  /** Forgets what is shown, so the next `show` sends everything. */
-  forget(): void;
   /** Resolves once nothing is waiting or in flight. */
   idle(): Promise<void>;
-  /** Removes everything the app drew. */
-  clear(): Promise<void>;
   /**
    * How long a draw takes to reach the screen, ms, averaged over recent requests. Timed things draw this much
    * early, so they appear on time.
@@ -80,24 +76,11 @@ export function createDisplay(app: string, report: (err: unknown) => void): Disp
       waiting = elements;
       if (!running) running = drain();
     },
-    forget() {
-      shown.clear();
-    },
     async idle() {
       while (running) await running;
     },
     latency() {
       return Math.round(latency);
-    },
-    async clear() {
-      waiting = null;
-      while (running) await running;
-      shown.clear();
-      try {
-        await displayClear(app);
-      } catch (err) {
-        report(err);
-      }
     },
   };
 }

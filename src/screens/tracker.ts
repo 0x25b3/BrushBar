@@ -27,7 +27,7 @@ export function tracker(ctx: Context): Screen {
   const order = archOrder(layout);
   const stored = ctx.store.get(profile.slot);
   let teeth: TeethState = { teeth: stored.teeth, lost: stored.lost, undo: stored.undo };
-  // Start on the first wobbly tooth, where the news usually is; else at the upper right molar.
+  // Start on the first wobbly tooth, where the news usually is; else at the first tooth of the upper row.
   let pos = Math.max(0, order.findIndex((i) => !layout.teeth[i]!.permanent && stateAt(teeth, layout.teeth[i]!.slot) === "w"));
   let fairyAt: number | null = null;
   let fairyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -138,6 +138,8 @@ export function tracker(ctx: Context): Screen {
     exit() {
       if (fairyTimer !== undefined) clearTimeout(fairyTimer);
       fairyTimer = undefined;
+      // Write the teeth now rather than in 3 s: a force-quit (long Back) right after must not lose them.
+      ctx.store.flush();
     },
   };
 }
